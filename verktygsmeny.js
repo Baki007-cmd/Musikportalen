@@ -9,7 +9,7 @@ if (menu) {
   ["Min arbetsyta", "arbetsyta.html"],
   ["Klassrumstavla", "klassrumstavla.html"],
   ["Ordmoln", "ordmoln.html"],
-  ["Klassmötet (demo)", "klassmotet-demo.html"],
+  ["Klassmaster", "klassmotet-demo.html"],
   ["Lektionsplanering", "mina-planeringar.html"],
   ["Musikövningar", "ovningar.html"],
   ["Undervisningsmaterial", "undervisningsmaterial.html"],
