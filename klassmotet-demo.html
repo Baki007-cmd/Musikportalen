@@ -23,7 +23,7 @@ button{color:var(--green);font-weight:700;border-radius:8px;border:1px solid #b1
 .metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:17px 0}.metric{border:1px solid var(--line);border-radius:10px;background:#f8faf6;padding:14px;line-height:1.25;color:var(--muted)}.metric strong{display:block;color:var(--green);font-size:1.9rem;margin-bottom:4px}
 .guide{background:#e8f4eb}.guide ol{margin:12px 0 0;padding-left:22px}.guide li+li{margin-top:7px}
 .scroll{overflow:auto}table{width:100%;border-collapse:collapse;min-width:475px;text-align:left}th,td{padding:11px 9px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:.85rem;color:var(--muted);font-weight:720}tbody tr:last-child td{border-bottom:0}td button{font-size:.875rem}
-.learning-controls{display:flex;flex-wrap:wrap;gap:12px;margin:12px 0}.learning-controls select{max-width:100%}.mentor-grid th:first-child,.mentor-grid td:first-child{position:sticky;left:0;background:var(--white)}.mentor-grid th{min-width:100px}.mentor-grid th:first-child{min-width:125px}
+.learning-controls{display:flex;flex-wrap:wrap;gap:12px;margin:12px 0}.learning-controls select{max-width:100%}.learning-view{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}.learning-view button[aria-pressed=true]{background:var(--green);border-color:var(--green);color:white}.mentor-grid th:first-child,.mentor-grid td:first-child{position:sticky;left:0;background:var(--white)}.mentor-grid th{min-width:100px}.mentor-grid th:first-child{min-width:125px}
 .record-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:12px;margin:12px 0}
 .record-form fieldset{margin:0;padding:12px;border:1px solid var(--line);border-radius:8px;min-width:0}
 .record-form legend{font-weight:720;padding:0 6px}
@@ -58,7 +58,7 @@ dialog{max-width:min(550px,calc(100% - 24px));width:100%;border:1px solid var(--
   <h2 id="guide-title">Så kan du presentera Klassmaster</h2>
   <ol>
    <li>Visa <button type="button" data-go="overview">Översikten</button> för 4 demo och välj mötesdatum.</li>
-   <li>Öppna <button type="button" data-go="learning">Generell kunskapsuppföljning</button>. Välj Ämneslärare · Musik och fyll i en nivå för november. Växla till Mentor för att visa sammanställningen.</li>
+   <li>Öppna <button type="button" data-go="learning">Generell kunskapsuppföljning</button>. Välj Ämneslärare · Musik och fyll i en nivå för november. Klicka på Se alla ämnen för att se ändringen i klassens översikt. Prova sedan att växla till Mentor.</li>
    <li>Gå till <button type="button" data-go="attendance">Frånvaro HT-26</button> och jämför oktober med november. Visa <button type="button" data-go="springAttendance">Frånvaro VT-27</button> för att se vårterminen.</li>
    <li>Öppna <button type="button" data-go="incidents">Utvisning</button> och växla mellan undervisande lärare, mottagare och mentor.</li>
    <li>Öppna <button type="button" data-go="discipline">Disciplinära åtgärder</button> och växla mellan lärarens, mentorns och rektorns delar.</li>
@@ -225,6 +225,7 @@ const status = get("status");
 let current = "overview";
 let subject = "Musik";
 let role = "Musik";
+let learningOverview = false;
 let month = 2;
 const recordRole = {incidents:0,discipline:0,study:0};
 
@@ -329,20 +330,36 @@ function learning() {
  const controls = create("div",null,{class:"learning-controls"});
  const teacherOptions = subjects.map(name => [name,"Ämneslärare · "+name]);
  controls.append(
-  demoSelect("Prova en roll","learning-role",[...teacherOptions,["mentor","Mentor · översikt"]],role,value=>{
+  demoSelect("Prova en fiktiv roll","learning-role",[...teacherOptions,["mentor","Mentor · översikt"]],role,value=>{
    role = value;
+   learningOverview = false;
    if (role !== "mentor") subject = role;
   }),
   demoSelect("Månad","learning-month",months.map((label,index)=>[String(index),label]),month,value=>{month=Number(value)})
  );
  content.append(controls);
- if (role === "mentor") {
+ if (role !== "mentor") {
+  const viewButtons = create("div",null,{class:"learning-view",role:"group","aria-label":"Välj vy"});
+  for (const [showOverview,label,id] of [[false,"Fyll i mitt ämne","learning-edit"],[true,"Se alla ämnen","learning-overview"]]) {
+   const control = button(label,()=>{
+    learningOverview = showOverview;
+    status.textContent = "";
+    render();
+    get(id).focus();
+   });
+   control.setAttribute("id",id);
+   control.setAttribute("aria-pressed",String(learningOverview === showOverview));
+   viewButtons.append(control);
+  }
+  content.append(viewButtons);
+ }
+ if (role === "mentor" || learningOverview) {
   const overview = table(["Elev",...subjects],group().students.map(student=>[
    studentButton(student),...subjects.map(name=>levelBadge(student.grades[name][month]))
   ]));
   overview.classList.add("mentor-grid");
   applySubjectColors(overview,subjects);
-  content.append(create("p","Mentorn ser alla ämnen för "+months[month].toLowerCase()+". Bläddra i sidled för att se fler ämnen.",{class:"description"}),overview);
+  content.append(create("p","Här ser du klassens uppföljning i alla ämnen för "+months[month].toLowerCase()+". Bläddra i sidled för fler ämnen.",{class:"description"}),overview);
  } else {
   content.append(create("p","Undervisande lärare fyller i "+subject.toLowerCase()+" för varje elev.",{class:"description"}));
   const rows = group().students.map(student=>{
@@ -616,7 +633,7 @@ function actionsView() {
 const renderers = {overview,learning,attendance:()=>attendanceView("autumn"),springAttendance:()=>attendanceView("spring"),support,study:()=>recordView("study"),incidents:()=>recordView("incidents"),discipline:()=>recordView("discipline"),leave,actions:actionsView};
 const descriptions = {
  overview:"Välj en elev för att se en kort sammanställning.",
- learning:"Välj en fiktiv lärarroll och månad. Mentorsvyn samlar ämneslärarnas uppföljningar.",
+ learning:"Alla ämneslärare kan se klassens sammanställning och fylla i sitt eget ämne. Prova en fiktiv roll och välj månad.",
  attendance:"Välj en månad från augusti till december och följ upp de fiktiva elevernas frånvaro.",
  springAttendance:"Välj en månad från januari till maj och följ upp de fiktiva elevernas frånvaro.",
  support:"Exempel på hur stödinsatser kan följas upp.",
