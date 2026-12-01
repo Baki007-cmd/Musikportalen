@@ -71,12 +71,10 @@ endingStyle.textContent+='#tiles [data-tile="ending"]{display:grid;grid-template
 endingStyle.textContent+="#tiles [data-tile=\"goals\"],#tiles [data-tile=\"activities\"]{display:grid;grid-template-columns:auto minmax(0,1fr);align-content:start;column-gap:14px}#tiles [data-tile=\"goals\"] h2,#tiles [data-tile=\"activities\"] h2{grid-column:1;grid-row:1;align-self:center;margin:0}#tiles [data-tile=\"goals\"] .format-bar,#tiles [data-tile=\"activities\"] .format-bar{grid-column:2;grid-row:1;align-self:center;margin:0;min-width:0}#tiles [data-tile=\"goals\"] .rich-editor,#tiles [data-tile=\"activities\"] .rich-editor{grid-column:1/-1;grid-row:2}#tiles [data-tile=\"goals\"] .move-handle,#tiles [data-tile=\"activities\"] .move-handle,#tiles [data-tile=\"goals\"] .resize-handle,#tiles [data-tile=\"activities\"] .resize-handle{grid-column:1/-1}";
 document.head.append(endingStyle);
 let boardTitle="";
-$("renameBoard").addEventListener("click",()=>{
- const title=window.prompt("Skriv tavlans namn",boardTitle);
- if(title===null)return;
- boardTitle=title.trim().slice(0,100);
- persist();
-});
+function askBoardTitle(currentTitle=""){
+ const title=window.prompt("Skriv tavlans namn",currentTitle);
+ return title===null?null:title.trim().slice(0,100);
+}
 try{const saved=JSON.parse(localStorage.getItem(key)||"{}");boardTitle=typeof saved.boardTitle==="string"?saved.boardTitle:"";setEditor("goals",saved.goalsHtml,saved.goals);setEditor("instructions",saved.instructionsHtml,saved.instructions);setEditor("ending",saved.endingHtml,saved.ending);if(saved.light)chooseLight(saved.light);}catch{}
 for(const id of ["goals","instructions","ending"]){$(id).addEventListener("input",persist);$(id).addEventListener("paste",e=>{e.preventDefault();document.execCommand("insertText",false,e.clipboardData.getData("text/plain"));});}
 function chooseLight(value){document.querySelectorAll(".light").forEach(b=>b.classList.toggle("active",b.dataset.light===value));$("lightLabel").textContent=({red:"Röd – tyst arbete",yellow:"Gul – låg samtalsnivå",green:"Grön – samarbete"})[value]||"";}
@@ -137,16 +135,23 @@ async function listBoards(){const {data,error}=await cloudClient.from("classroom
 async function saveBoardCopy(updateExisting){
  if(!cloudUser){boardStatus("Logga in för att spara.");return;}
  if(updateExisting&&!openedBoardId){boardStatus("Öppna först en sparad tavla för att uppdatera den.");return;}
+ let title=boardTitle;
+ if(!updateExisting&&(!title||openedBoardId)){
+  title=askBoardTitle(title);
+  if(title===null)return;
+ }
  const btn=$(updateExisting?"updateBoard":"saveBoard");
  btn.disabled=true;
  try{
-  const row={owner_id:cloudUser.id,title:boardTitle.trim()||"Min klassrumstavla",content:boardSnapshot()};
+  const row={owner_id:cloudUser.id,title:title||"Min klassrumstavla",content:boardSnapshot()};
   const query=updateExisting
    ?cloudClient.from("classroom_boards").update(row).eq("id",openedBoardId).eq("owner_id",cloudUser.id).select("id").single()
    :cloudClient.from("classroom_boards").insert(row).select("id").single();
   const {data,error}=await query;
   if(error)throw error;
   openedBoardId=data.id;
+  boardTitle=row.title;
+  persist();
   $("updateBoard").hidden=false;
   await listBoards();
   boardStatus(updateExisting?"Den öppnade tavlan har uppdaterats.":"En ny tavla har sparats under Mina sparade klassrumstavlor. Tidigare tavlor finns kvar.");
@@ -156,9 +161,11 @@ async function saveBoardCopy(updateExisting){
 $("saveBoard").onclick=()=>saveBoardCopy(false);
 $("updateBoard").onclick=()=>saveBoardCopy(true);
 $("newBoard").onclick=()=>{
+ const title=askBoardTitle();
+ if(title===null)return;
  openedBoardId=null;
  $("updateBoard").hidden=true;
- boardTitle="";
+ boardTitle=title;
  restoreBoard({background:"blue",goals:"",instructions:"",light:"green",minutes:10,remaining:600,bpm:80});
  boardStatus("Ny tavla. Spara när du vill behålla den.");
 };
