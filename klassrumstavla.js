@@ -1,15 +1,29 @@
 "use strict";const $=id=>document.getElementById(id);const key="musikportalen-board-v1";const bgKey="musikportalen-board-background";function setBackground(value){const allowed=["blue","staff","white","green","dark"];const choice=allowed.includes(value)?value:"blue";document.body.dataset.bg=choice;$("board").dataset.bg=choice;$("background").value=choice;try{localStorage.setItem(bgKey,choice);}catch{}}try{setBackground(localStorage.getItem(bgKey)||"blue");}catch{setBackground("blue");}$("background").addEventListener("change",e=>setBackground(e.target.value));let timer=null,remaining=600,running=false,metro=null,audio=null,beat=0;
-function clock(){const now=new Date();$("clock").textContent=now.toLocaleTimeString("sv-SE",{hour:"2-digit",minute:"2-digit",second:"2-digit"});$("today").textContent=now.toLocaleDateString("sv-SE",{weekday:"long",day:"numeric",month:"long"});}
-clock();setInterval(clock,1000);
-const floatingClock=$("floatingClock"),clockDrag=$("clockDrag"),clockPositionKey="musikportalen-floating-clock-position";
-function placeClock(x,y){const w=floatingClock.offsetWidth,h=floatingClock.offsetHeight;floatingClock.style.left=Math.max(0,Math.min(window.innerWidth-w,x))+"px";floatingClock.style.top=Math.max(0,Math.min(window.innerHeight-h,y))+"px";floatingClock.style.right="auto";}
-try{const p=JSON.parse(localStorage.getItem(clockPositionKey)||"null");if(p&&Number.isFinite(p.x)&&Number.isFinite(p.y))placeClock(p.x,p.y);}catch{}
-let clockGesture=null;
-clockDrag.addEventListener("pointerdown",e=>{if(e.pointerType==="mouse"&&e.button!==0)return;e.preventDefault();const rect=floatingClock.getBoundingClientRect();placeClock(rect.left,rect.top);clockGesture={id:e.pointerId,x:e.clientX,y:e.clientY,left:rect.left,top:rect.top};clockDrag.setPointerCapture(e.pointerId);});
-clockDrag.addEventListener("pointermove",e=>{if(!clockGesture||clockGesture.id!==e.pointerId)return;placeClock(clockGesture.left+e.clientX-clockGesture.x,clockGesture.top+e.clientY-clockGesture.y);});
-function finishClockMove(e){if(!clockGesture||clockGesture.id!==e.pointerId)return;clockGesture=null;try{localStorage.setItem(clockPositionKey,JSON.stringify({x:floatingClock.offsetLeft,y:floatingClock.offsetTop}));}catch{}}
-clockDrag.addEventListener("pointerup",finishClockMove);clockDrag.addEventListener("pointercancel",finishClockMove);
-window.addEventListener("resize",()=>{const r=floatingClock.getBoundingClientRect();placeClock(r.left,r.top);});
+const clockFace=$("clockFace"),clockView=$("clockView");
+const clockHands=[$("hourHand"),$("minuteHand"),$("secondHand")];
+const timeFormat=new Intl.DateTimeFormat("sv-SE",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
+const dateFormat=new Intl.DateTimeFormat("sv-SE",{weekday:"long",day:"numeric",month:"long"});
+for(let hour=1;hour<=12;hour++){
+ const angle=hour*Math.PI/6;
+ const number=document.createElement("span");
+ number.className="clock-number";
+ number.textContent=String(hour);
+ number.style.left=50+39*Math.sin(angle)+"%";
+ number.style.top=50-39*Math.cos(angle)+"%";
+ clockFace.append(number);
+}
+function updateClock(){
+ const now=new Date();
+ const seconds=now.getSeconds(),minutes=now.getMinutes()+seconds/60;
+ const angles=[(now.getHours()%12+minutes/60)*30,minutes*6,seconds*6];
+ clockHands.forEach((hand,index)=>{hand.style.transform="translateX(-50%) rotate("+angles[index]+"deg)";});
+ const time=timeFormat.format(now);
+ $("clock").textContent=time;
+ $("today").textContent=dateFormat.format(now);
+ clockFace.setAttribute("aria-label","Analog klocka, "+time);
+}
+updateClock();
+setInterval(updateClock,1000);
 
 function display(){const m=Math.floor(remaining/60),s=remaining%60;$("countdown").textContent=String(m).padStart(2,"0")+":"+String(s).padStart(2,"0");}
 function stopTimer(){running=false;if(timer!==null)clearInterval(timer);timer=null;}
@@ -216,32 +230,92 @@ function setEditMode(enabled){
 $("editMode").addEventListener("click",()=>setEditMode(!document.body.classList.contains("editing")));
 setEditMode(false);
 
-const floatingQuiet=$("floatingQuiet"),quietDrag=$("quietDrag"),quietResize=$("quietResize");
-const quietGeometryKey="musikportalen-floating-quiet-geometry";
-function positionQuiet(x,y){const w=floatingQuiet.offsetWidth,h=floatingQuiet.offsetHeight;floatingQuiet.style.left=clamp(x,0,Math.max(0,innerWidth-w))+"px";floatingQuiet.style.top=clamp(y,0,Math.max(0,innerHeight-h))+"px";}
-function saveQuietGeometry(){try{localStorage.setItem(quietGeometryKey,JSON.stringify({x:floatingQuiet.offsetLeft,y:floatingQuiet.offsetTop,w:floatingQuiet.offsetWidth}));}catch{}}
-try{const p=JSON.parse(localStorage.getItem(quietGeometryKey)||"null");if(p){if(Number.isFinite(p.w))floatingQuiet.style.width=clamp(p.w,95,310)+"px";if(Number.isFinite(p.x)&&Number.isFinite(p.y))positionQuiet(p.x,p.y);}}catch{}
-let quietGesture=null;
-for(const [handle,kind] of [[quietDrag,"move"],[quietResize,"resize"]]){
- handle.addEventListener("pointerdown",e=>{if(e.pointerType==="mouse"&&e.button!==0)return;e.preventDefault();const rect=floatingQuiet.getBoundingClientRect();quietGesture={id:e.pointerId,kind,x:e.clientX,y:e.clientY,left:rect.left,top:rect.top,w:rect.width};handle.setPointerCapture(e.pointerId);});
- handle.addEventListener("pointermove",e=>{if(!quietGesture||quietGesture.id!==e.pointerId||quietGesture.kind!==kind)return;if(kind==="move")positionQuiet(quietGesture.left+e.clientX-quietGesture.x,quietGesture.top+e.clientY-quietGesture.y);else{floatingQuiet.style.width=clamp(quietGesture.w+e.clientX-quietGesture.x,95,310)+"px";positionQuiet(floatingQuiet.offsetLeft,floatingQuiet.offsetTop);}});
- const finish=e=>{if(quietGesture?.id!==e.pointerId)return;quietGesture=null;saveQuietGeometry();};
- handle.addEventListener("pointerup",finish);handle.addEventListener("pointercancel",finish);
+// Keep floating tools in the viewport and preserve their layout on this device.
+function setupFloatingTool(panel,drag,resize,storageKey,minWidth,maxWidth,previousKey){
+ let geometry={},gesture=null;
+ try{geometry=JSON.parse(localStorage.getItem(storageKey)||(previousKey&&localStorage.getItem(previousKey))||"null")||{};}catch{}
+ function position(x,y){
+  panel.style.left=clamp(x,0,Math.max(0,innerWidth-panel.offsetWidth))+"px";
+  panel.style.top=clamp(y,0,Math.max(0,innerHeight-panel.offsetHeight))+"px";
+  panel.style.right="auto";
+ }
+ function fit(){
+  if(panel.hidden||!panel.offsetWidth)return;
+  if(Number.isFinite(geometry.w))panel.style.width=clamp(geometry.w,minWidth,maxWidth)+"px";
+  const rect=panel.getBoundingClientRect();
+  position(Number.isFinite(geometry.x)?geometry.x:rect.left,Number.isFinite(geometry.y)?geometry.y:rect.top);
+ }
+ function save(){
+  geometry={x:panel.offsetLeft,y:panel.offsetTop,w:panel.offsetWidth};
+  try{localStorage.setItem(storageKey,JSON.stringify(geometry));}catch{}
+ }
+ function change(kind,rect,dx,dy){
+  if(kind==="resize")panel.style.width=clamp(rect.width+dx,minWidth,maxWidth)+"px";
+  position(rect.left+(kind==="move"?dx:0),rect.top+(kind==="move"?dy:0));
+ }
+ for(const [handle,kind] of [[drag,"move"],[resize,"resize"]]){
+  handle.addEventListener("pointerdown",e=>{
+   if(gesture||(e.pointerType==="mouse"&&e.button!==0))return;
+   e.preventDefault();
+   gesture={id:e.pointerId,kind,x:e.clientX,y:e.clientY,rect:panel.getBoundingClientRect()};
+   handle.setPointerCapture(e.pointerId);
+  });
+  handle.addEventListener("pointermove",e=>{
+   if(gesture?.id!==e.pointerId||gesture.kind!==kind)return;
+   change(kind,gesture.rect,e.clientX-gesture.x,e.clientY-gesture.y);
+  });
+  const finish=e=>{if(gesture?.id!==e.pointerId)return;gesture=null;save();};
+  handle.addEventListener("pointerup",finish);
+  handle.addEventListener("pointercancel",finish);
+  handle.addEventListener("lostpointercapture",finish);
+  handle.addEventListener("keydown",e=>{
+   const directions={ArrowLeft:[-10,0],ArrowRight:[10,0],ArrowUp:[0,-10],ArrowDown:[0,10]};
+   const step=directions[e.key];
+   if(!step||(kind==="resize"&&!step[0]))return;
+   e.preventDefault();
+   change(kind,panel.getBoundingClientRect(),...step);
+   save();
+  });
+ }
+ window.addEventListener("resize",fit);
+ return {panel,fit};
 }
-window.addEventListener("resize",()=>positionQuiet(floatingQuiet.offsetLeft,floatingQuiet.offsetTop));
-const extraIds=["timer","quiet","metronome"];
+const floatingTools={
+ quiet:setupFloatingTool($("floatingQuiet"),$("quietDrag"),$("quietResize"),"musikportalen-floating-quiet-geometry",95,310),
+ clock:setupFloatingTool($("floatingClock"),$("clockDrag"),$("clockResize"),"musikportalen-floating-clock-geometry",130,310,"musikportalen-floating-clock-position")
+};
+const clockViewKey="musikportalen-floating-clock-view";
+function setClockView(){
+ clockFace.hidden=clockView.value==="digital";
+ $("digitalClock").hidden=clockView.value==="analog";
+ floatingTools.clock.fit();
+}
+try{
+ const saved=localStorage.getItem(clockViewKey);
+ if(["both","analog","digital"].includes(saved))clockView.value=saved;
+}catch{}
+setClockView();
+clockView.addEventListener("change",()=>{
+ setClockView();
+ try{localStorage.setItem(clockViewKey,clockView.value);}catch{}
+});
+const extraIds=["timer","quiet","clock","metronome"];
+function extraPanel(id){return floatingTools[id]?.panel||tiles.querySelector('[data-tile="'+id+'"]');}
 const extrasKey="musikportalen-visible-extras";
-function getVisibleExtras(){return extraIds.filter(id=>id==="quiet"?!floatingQuiet.hidden:!tiles.querySelector('[data-tile="'+id+'"]').hidden);}
+function getVisibleExtras(){return extraIds.filter(id=>!extraPanel(id).hidden);}
 function setVisibleExtras(ids){
  const selected=Array.isArray(ids)?ids:[];
- for(const id of extraIds){if(id==="quiet")floatingQuiet.hidden=!selected.includes(id);else tiles.querySelector('[data-tile="'+id+'"]').hidden=!selected.includes(id);}
+ for(const id of extraIds){
+  extraPanel(id).hidden=!selected.includes(id);
+  floatingTools[id]?.fit();
+ }
  try{localStorage.setItem(extrasKey,JSON.stringify(getVisibleExtras()));}catch{}
  document.querySelectorAll(".extra-toggle").forEach(button=>button.setAttribute("aria-pressed",String(selected.includes(button.dataset.extra))));
  $("hideExtras").hidden=getVisibleExtras().length===0;
 }
 document.querySelectorAll(".extra-toggle").forEach(button=>button.addEventListener("click",()=>{const id=button.dataset.extra;const visible=getVisibleExtras();setVisibleExtras(visible.includes(id)?visible.filter(x=>x!==id):[...visible,id]);}));
 $("hideExtras").addEventListener("click",()=>setVisibleExtras([]));
-// Extra verktyg är dolda när tavlan öppnas. De väljs via knapparna i toppmenyn.
+// Extra verktyg är dolda när tavlan öppnas. De väljs via knapparna i verktygsfältet.
 setVisibleExtras([]);
 document.querySelectorAll(".format-bar button").forEach(b=>{b.addEventListener("mousedown",e=>e.preventDefault());b.addEventListener("click",()=>{const el=b.closest(".tile").querySelector(".rich-editor");el.focus();document.execCommand(b.dataset.format,false,null);persist();resizeTextAreas();});});
 document.querySelectorAll(".font-size").forEach(s=>s.addEventListener("change",()=>{const el=s.closest(".tile").querySelector(".rich-editor");const selection=window.getSelection();if(!selection.rangeCount||selection.isCollapsed||!el.contains(selection.anchorNode)){s.value="";return;}const range=selection.getRangeAt(0);const span=document.createElement("span");span.style.fontSize=s.value+"px";span.append(range.extractContents());range.insertNode(span);selection.removeAllRanges();el.focus();persist();resizeTextAreas();s.value="";}));
