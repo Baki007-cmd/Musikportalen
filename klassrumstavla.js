@@ -309,7 +309,8 @@ const floatingTools={
  timer:setupFloatingTool($("floatingTimer"),$("timerDrag"),$("timerResize"),"musikportalen-floating-timer-geometry",150,360),
  quiet:setupFloatingTool($("floatingQuiet"),$("quietDrag"),$("quietResize"),"musikportalen-floating-quiet-geometry",95,310),
  clock:setupFloatingTool($("floatingClock"),$("clockDrag"),$("clockResize"),"musikportalen-floating-clock-geometry",130,310,"musikportalen-floating-clock-position"),
- metronome:setupFloatingTool($("floatingMetronome"),$("metroDrag"),$("metroResize"),"musikportalen-floating-metronome-geometry",150,360)
+ metronome:setupFloatingTool($("floatingMetronome"),$("metroDrag"),$("metroResize"),"musikportalen-floating-metronome-geometry",150,360),
+ wheel:setupFloatingTool($("floatingWheel"),$("wheelDrag"),$("wheelResize"),"musikportalen-floating-wheel-geometry",200,380)
 };
 function setupToolView(select,analog,digital,tool,storageKey){
  function apply(){
@@ -346,6 +347,85 @@ function setVisibleExtras(ids){
 }
 document.querySelectorAll(".extra-toggle").forEach(button=>button.addEventListener("click",()=>{const id=button.dataset.extra;const visible=getVisibleExtras();setVisibleExtras(visible.includes(id)?visible.filter(x=>x!==id):[...visible,id]);}));
 $("hideExtras").addEventListener("click",()=>setVisibleExtras([]));
+
+const wheelCanvas=$("wheelCanvas"),wheelOptions=$("wheelOptions");
+const spinWheel=$("spinWheel"),wheelResult=$("wheelResult");
+const wheelContext=wheelCanvas.getContext("2d");
+const wheelColors=["#244869","#d5e6f4","#37665c","#f2da9c"];
+let wheelItems=[],wheelRotation=0;
+function drawWheel(){
+ if(!wheelContext)return;
+ const center=wheelCanvas.width/2,radius=center-4;
+ const count=Math.max(1,wheelItems.length);
+ const slice=2*Math.PI/count;
+ wheelContext.clearRect(0,0,wheelCanvas.width,wheelCanvas.height);
+ for(let index=0;index<count;index++){
+  const start=-Math.PI/2+index*slice;
+  const middle=start+slice/2;
+  const colorIndex=index%wheelColors.length;
+  wheelContext.beginPath();
+  wheelContext.moveTo(center,center);
+  wheelContext.arc(center,center,radius,start,start+slice);
+  wheelContext.closePath();
+  wheelContext.fillStyle=wheelItems.length?wheelColors[colorIndex]:"#e2e8f0";
+  wheelContext.fill();
+  wheelContext.strokeStyle="#f8fafc";
+  wheelContext.lineWidth=3;
+  wheelContext.stroke();
+  if(!wheelItems[index])continue;
+  const flip=Math.cos(middle)<0;
+  wheelContext.save();
+  wheelContext.translate(center,center);
+  wheelContext.rotate(middle);
+  wheelContext.translate(radius*.62,0);
+  if(flip)wheelContext.rotate(Math.PI);
+  wheelContext.fillStyle=colorIndex%2?"#172554":"#fff";
+  wheelContext.font="700 "+Math.min(35,Math.max(14,330/count))+"px system-ui";
+  wheelContext.textAlign="center";
+  wheelContext.textBaseline="middle";
+  const label=wheelItems[index];
+  wheelContext.fillText(label.length>18?label.slice(0,17)+"…":label,0,0,radius*.65);
+  wheelContext.restore();
+ }
+ wheelContext.beginPath();
+ wheelContext.arc(center,center,16,0,2*Math.PI);
+ wheelContext.fillStyle="#172554";
+ wheelContext.fill();
+}
+function updateWheel(){
+ const options=wheelOptions.value.split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
+ wheelItems=options.length<=40?options:[];
+ spinWheel.disabled=wheelItems.length<2;
+ wheelResult.textContent=options.length>40?"Ange högst 40 alternativ.":"";
+ wheelRotation=0;
+ wheelCanvas.style.transition="none";
+ wheelCanvas.style.transform="rotate(0deg)";
+ drawWheel();
+}
+wheelOptions.addEventListener("input",updateWheel);
+spinWheel.addEventListener("click",()=>{
+ if(spinWheel.disabled)return;
+ const selected=Math.floor(Math.random()*wheelItems.length);
+ const angle=360-(selected+.5)*360/wheelItems.length;
+ const remainingAngle=(angle-wheelRotation%360+360)%360;
+ wheelRotation+=4*360+remainingAngle;
+ const duration=matchMedia("(prefers-reduced-motion: reduce)").matches?0:2300;
+ spinWheel.disabled=true;
+ wheelOptions.readOnly=true;
+ wheelResult.textContent="";
+ wheelCanvas.style.transition="transform "+duration+"ms cubic-bezier(.15,.65,.15,1)";
+ wheelCanvas.style.transform="rotate("+wheelRotation+"deg)";
+ const showResult=()=>{
+  wheelResult.textContent=wheelItems[selected];
+  spinWheel.disabled=false;
+  wheelOptions.readOnly=false;
+  floatingTools.wheel.fit();
+ };
+ if(duration)setTimeout(showResult,duration);
+ else showResult();
+});
+updateWheel();
+
 // Extra verktyg är dolda när tavlan öppnas. De väljs via knapparna i verktygsfältet.
 setVisibleExtras([]);
 document.querySelectorAll(".format-bar button").forEach(b=>{b.addEventListener("mousedown",e=>e.preventDefault());b.addEventListener("click",()=>{const el=b.closest(".tile").querySelector(".rich-editor");el.focus();document.execCommand(b.dataset.format,false,null);persist();resizeTextAreas();});});
