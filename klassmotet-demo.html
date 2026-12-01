@@ -23,6 +23,7 @@ button{color:var(--green);font-weight:700;border-radius:8px;border:1px solid #b1
 .metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:17px 0}.metric{border:1px solid var(--line);border-radius:10px;background:#f8faf6;padding:14px;line-height:1.25;color:var(--muted)}.metric strong{display:block;color:var(--green);font-size:1.9rem;margin-bottom:4px}
 .guide{background:#e8f4eb}.guide ol{margin:12px 0 0;padding-left:22px}.guide li+li{margin-top:7px}
 .scroll{overflow:auto}table{width:100%;border-collapse:collapse;min-width:475px;text-align:left}th,td{padding:11px 9px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:.85rem;color:var(--muted);font-weight:720}tbody tr:last-child td{border-bottom:0}td button{font-size:.875rem}
+.learning-controls{display:flex;flex-wrap:wrap;gap:12px;margin:12px 0}.learning-controls select{max-width:100%}.mentor-grid th:first-child,.mentor-grid td:first-child{position:sticky;left:0;background:var(--white)}.mentor-grid th{min-width:100px}.mentor-grid th:first-child{min-width:125px}
 .pill{display:inline-block;white-space:nowrap;border-radius:6px;padding:3px 7px;background:#e2f0e6;color:#184d3a;font-size:.85rem;font-weight:720}.level-1,.level-2{background:var(--amber);color:#674918}.level-4{background:#dcebed;color:#214e56}.quiet{color:var(--muted)}.legend{font-size:.88rem;color:var(--muted);margin:14px 0 0}
 .actions-form{display:grid;grid-template-columns:2fr 1fr 1fr auto;align-items:end;gap:10px;margin:12px 0 18px}.actions-list{list-style:none;padding:0;margin:0}.actions-list li{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:12px 0;border-top:1px solid var(--line)}.done{color:#204e42}.actions-list small{display:block;color:var(--muted);font-size:.86rem}
 dialog{max-width:min(550px,calc(100% - 24px));width:100%;border:1px solid var(--line);border-radius:16px;padding:22px;color:var(--ink)}dialog::backdrop{background:#102e2955}dialog dl{display:grid;gap:9px}dialog dt{font-weight:740}dialog dd{margin:0 0 8px}
@@ -43,7 +44,7 @@ dialog{max-width:min(550px,calc(100% - 24px));width:100%;border:1px solid var(--
   <h2 id="guide-title">Så kan du presentera Klassmötet</h2>
   <ol>
    <li>Visa <button type="button" data-go="overview">Översikten</button> för 4 demo och välj mötesdatum.</li>
-   <li>Öppna <button type="button" data-go="learning">Kunskaper</button> och växla mellan musik, matematik och svenska. Prova att ändra en nivå för november.</li>
+   <li>Öppna <button type="button" data-go="learning">Generell kunskapsuppföljning</button>. Välj Ämneslärare · Musik och fyll i en nivå för november. Växla till Mentor för att visa sammanställningen.</li>
    <li>Gå till <button type="button" data-go="attendance">Frånvaro</button> och jämför oktober med november i elevvyn.</li>
    <li>Registrera ett beslut under <button type="button" data-go="actions">Beslut och uppföljning</button>, ange ansvarig och ett uppföljningsdatum.</li>
   </ol>
@@ -56,11 +57,17 @@ dialog{max-width:min(550px,calc(100% - 24px));width:100%;border:1px solid var(--
 <script>
 "use strict";
 const views = [
- ["overview", "Översikt"], ["learning", "Kunskaper"], ["attendance", "Frånvaro"],
+ ["overview", "Översikt"], ["learning", "Generell kunskapsuppföljning"], ["attendance", "Frånvaro"],
  ["support", "Stöd och språk"], ["incidents", "Händelser"], ["leave", "Ledighet"],
  ["actions", "Beslut och uppföljning"]
 ];
-const subjects = ["Musik", "Matematik", "Svenska"];
+const exampleSubjects = ["Musik", "Matematik", "Svenska / SVA"];
+const subjects = [
+ "Svenska / SVA", "Matematik", "Engelska", "Musik", "Bild", "Idrott och hälsa", "Slöjd",
+ "Hem- och konsumentkunskap", "Teknik", "Historia", "Religionskunskap", "Samhällskunskap",
+ "Geografi", "Fysik", "Biologi", "Kemi", "Modersmål", "Språkval"
+];
+const months = ["September", "Oktober", "November", "December", "Januari", "Februari", "Mars", "April", "Maj"];
 const levels = ["", "Uppfyller ännu inte", "På god väg", "Når kriterierna", "Går längre än kriterierna"];
 const classes = {
  "F demo": {mentor:"Mentor F", names:["Ellie Strand","Loui Berg","Mira Ek","Nils Dal"]},
@@ -75,7 +82,12 @@ const attendance = [[3,2],[6,12],[0,2],[4,4]];
 for (const group of Object.values(classes)) {
  group.students = group.names.map((name,index) => ({
   name,
-  grades: Object.fromEntries(subjects.map((subject,i)=>[subject,[...ratings[index][i]]])),
+  grades: Object.fromEntries(subjects.map(subject => {
+   const entries = Array(months.length).fill(null);
+   const exampleIndex = exampleSubjects.indexOf(subject);
+   if (exampleIndex >= 0) [entries[1], entries[2]] = ratings[index][exampleIndex];
+   return [subject, entries];
+  })),
   absence:attendance[index],
   occurrences:[1,4,1,2][index],
   followup:["Ingen planerad","Samtal med mentor planerat","Ingen planerad","Avstämning genomförd"][index]
@@ -89,6 +101,8 @@ const content = get("content");
 const status = get("status");
 let current = "overview";
 let subject = "Musik";
+let role = "Musik";
+let month = 2;
 
 function create(tag, text, attributes = {}) {
  const node = document.createElement(tag);
@@ -123,7 +137,9 @@ function detail(student) {
  const list = get("student-detail");
  list.replaceChildren();
  const summaries = [
-  ["Kunskapsuppföljning i november",subjects.map(s=>s+" "+student.grades[s][1]).join(" · ")],
+  ["Kunskapsuppföljning i "+months[month].toLowerCase(), subjects
+   .filter(name => student.grades[name][month] !== null)
+   .map(name => name+" "+student.grades[name][month]).join(" · ") || "Inga nivåer ifyllda"],
   ["Frånvaro",student.absence[0]+" % i oktober · "+student.absence[1]+" % i november"],
   ["Uppföljning",student.followup]
  ];
@@ -144,7 +160,7 @@ function overview() {
  const metrics = create("div",null,{class:"metrics"});
  const summaries = [
   [group().students.length,"Fiktiva elever"],
-  [group().students.filter(s=>s.grades[subject][1] <= 2).length,"På nivå 1 eller 2 i "+subject.toLowerCase()],
+  [group().students.filter(s=>[1,2].includes(s.grades[subject][month])).length,"På nivå 1 eller 2 i "+subject.toLowerCase()+" · "+months[month].toLowerCase()],
   [actions().filter(action=>!action.done).length,"Beslut att följa upp"]
  ];
  for (const [number,label] of summaries) {
@@ -155,29 +171,61 @@ function overview() {
  content.append(create("p",group().mentor,{class:"quiet"}),metrics,
   table(["Elev","Frånvaro i november","Uppföljning"],group().students.map(s=>[studentButton(s),s.absence[1]+" %",s.followup])));
 }
-function learning() {
- const label = create("label","Ämne");
- const select = create("select",null,{"aria-label":"Ämne"});
- for (const name of subjects) select.add(new Option(name,name));
- select.value = subject;
- select.addEventListener("change",()=>{subject=select.value;render();content.querySelector("select").focus()});
- label.append(select);
- content.querySelector(".card-head").append(label);
- const rows = group().students.map(student=>{
-  const [oct,nov] = student.grades[subject];
-  const edit = create("select",null,{"aria-label":"November, "+student.name});
-  for (let level=1;level<levels.length;level++) edit.add(new Option(level+" · "+levels[level],String(level)));
-  edit.value = String(nov);
-  edit.className = "level-"+nov;
-  edit.addEventListener("change",()=>{
-   student.grades[subject][1] = Number(edit.value);
-   edit.className = "level-"+edit.value;
-   status.textContent = "Nivån ändrades i demonstrationen.";
-  });
-  return [studentButton(student),create("span",oct+" · "+levels[oct],{class:"pill level-"+oct}),edit];
+function learningSelect(labelText, id, options, value, onChange) {
+ const label = create("label",labelText,{for:id});
+ const select = create("select",null,{id});
+ for (const [optionValue,name] of options) select.add(new Option(name,optionValue));
+ select.value = String(value);
+ select.addEventListener("change",()=>{
+  onChange(select.value);
+  status.textContent = "";
+  render();
+  get(id).focus();
  });
- content.append(table(["Elev","Oktober","November"],rows),
-  create("p","Skalan går från 1 (uppfyller ännu inte) till 4 (går längre än kriterierna).",{class:"legend"}));
+ label.append(select);
+ return label;
+}
+function levelBadge(level) {
+ if (level === null) return create("span","Ej ifyllt",{class:"quiet"});
+ return create("span",String(level),{class:"pill level-"+level,title:levels[level]});
+}
+function learning() {
+ const controls = create("div",null,{class:"learning-controls"});
+ const teacherOptions = subjects.map(name => [name,"Ämneslärare · "+name]);
+ controls.append(
+  learningSelect("Prova en roll","learning-role",[...teacherOptions,["mentor","Mentor · översikt"]],role,value=>{
+   role = value;
+   if (role !== "mentor") subject = role;
+  }),
+  learningSelect("Månad","learning-month",months.map((label,index)=>[String(index),label]),month,value=>{month=Number(value)})
+ );
+ content.append(controls);
+ if (role === "mentor") {
+  const overview = table(["Elev",...subjects],group().students.map(student=>[
+   studentButton(student),...subjects.map(name=>levelBadge(student.grades[name][month]))
+  ]));
+  overview.classList.add("mentor-grid");
+  content.append(create("p","Mentorn ser alla ämnen för "+months[month].toLowerCase()+". Bläddra i sidled för att se fler ämnen.",{class:"description"}),overview);
+ } else {
+  content.append(create("p","Undervisande lärare fyller i "+subject.toLowerCase()+" för varje elev.",{class:"description"}));
+  const rows = group().students.map(student=>{
+   const edit = create("select",null,{"aria-label":months[month]+", "+student.name+", "+subject});
+   edit.add(new Option("Ej ifyllt",""));
+   for (let level=1;level<levels.length;level++) edit.add(new Option(level+" · "+levels[level],String(level)));
+   edit.value = String(student.grades[subject][month] ?? "");
+   edit.className = "level-"+edit.value;
+   edit.addEventListener("change",()=>{
+    student.grades[subject][month] = edit.value === "" ? null : Number(edit.value);
+    edit.className = "level-"+edit.value;
+    status.textContent = subject+" uppdaterades för "+months[month].toLowerCase()+" i demonstrationen.";
+   });
+   const previous = month > 0 ? [levelBadge(student.grades[subject][month-1])] : [];
+   return [studentButton(student),...previous,edit];
+  });
+  const previousMonth = month > 0 ? [months[month-1]+" (föregående)"] : [];
+  content.append(table(["Elev",...previousMonth,months[month]],rows));
+ }
+ content.append(create("p","1 · Uppfyller ännu inte    2 · På god väg    3 · Når kriterierna    4 · Går längre än kriterierna",{class:"legend"}));
 }
 function attendanceView() {
  content.append(table(["Elev","Oktober","November","Tillfällen i november","Uppföljning"],
@@ -261,7 +309,7 @@ function actionsView() {
 const renderers = {overview,learning,attendance:attendanceView,support,incidents,leave,actions:actionsView};
 const descriptions = {
  overview:"Välj en elev för att se en kort sammanställning.",
- learning:"Jämför två exempelperioder. Prova att ändra bedömningen för november.",
+ learning:"Välj en fiktiv lärarroll och månad. Mentorsvyn samlar ämneslärarnas uppföljningar.",
  attendance:"Jämför två månader och se vilka uppföljningar som är planerade.",
  support:"Exempel på hur stödinsatser kan följas upp.",
  incidents:"Exempel från klassmasterns delar om händelser och disciplinära åtgärder.",
