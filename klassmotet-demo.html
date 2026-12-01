@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Klassmötet · Demonstration</title>
 <style>
-:root{color-scheme:light;--ink:#172a2a;--muted:#4e6460;--green:#164b41;--line:#d6e1d9;--paper:#f0f4ee;--white:#fff;--amber:#f9eccb;font:16px/1.5 system-ui,sans-serif}
+:root{color-scheme:light;--ink:#172a2a;--muted:#4e6460;--green:#164b41;--line:#d6e1d9;--paper:#f0f4ee;--white:#fff;font:16px/1.5 system-ui,sans-serif}
 *,*::before,*::after{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--paper)}[hidden]{display:none!important}
 button,input,select{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #49898a;outline-offset:3px}
 .top{background:#113b34;color:white}.top-inner{max-width:1450px;margin:auto;padding:17px clamp(16px,4vw,48px);display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
@@ -35,7 +35,10 @@ button{color:var(--green);font-weight:700;border-radius:8px;border:1px solid #b1
 .attendance-table{min-width:810px}.attendance-table input[type=text]{min-width:230px}
 .attendance-form>button,.leave-form>button{margin-top:12px}.leave-table{min-width:630px}.leave-table th:nth-child(n+3),.leave-table td:nth-child(n+3){text-align:center;vertical-align:middle}.leave-table input{width:17px;height:17px;accent-color:var(--green)}.reference{margin:12px 0}.reference summary{cursor:pointer;font-weight:650}
 .reference ol{margin:8px 0;padding-left:28px}
-.pill{display:inline-block;white-space:nowrap;border-radius:6px;padding:3px 7px;background:#e2f0e6;color:#184d3a;font-size:.85rem;font-weight:720}.level-1,.level-2{background:var(--amber);color:#674918}.level-4{background:#dcebed;color:#214e56}.quiet{color:var(--muted)}.legend{font-size:.88rem;color:var(--muted);margin:14px 0 0}
+.pill{display:inline-block;white-space:nowrap;border-radius:6px;padding:3px 7px;background:#e2f0e6;color:#184d3a;font-size:.85rem;font-weight:720}.level-1{background:#ff0000;color:#000}.level-2{background:#ffff00;color:#000}.level-3{background:#00b050;color:#000}.level-4{background:#00b0f0;color:#000}
+.learning-legend{display:flex;flex-wrap:wrap;gap:8px 18px;list-style:none;padding:0}
+.learning-legend li{display:flex;gap:6px;align-items:center}.learning-legend .level-4{background:#0081e2}
+th.subject-heading{background:var(--subject-fill);color:var(--subject-ink,#000)}.quiet{color:var(--muted)}.legend{font-size:.88rem;color:var(--muted);margin:14px 0 0}
 .actions-form{display:grid;grid-template-columns:2fr 1fr 1fr auto;align-items:end;gap:10px;margin:12px 0 18px}.actions-list{list-style:none;padding:0;margin:0}.actions-list li{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:12px 0;border-top:1px solid var(--line)}.done{color:#204e42}.actions-list small{display:block;color:var(--muted);font-size:.86rem}
 dialog{max-width:min(550px,calc(100% - 24px));width:100%;border:1px solid var(--line);border-radius:16px;padding:22px;color:var(--ink)}dialog::backdrop{background:#102e2955}dialog dl{display:grid;gap:9px}dialog dt{font-weight:740}dialog dd{margin:0 0 8px}
 @media(max-width:850px){.shell{grid-template-columns:1fr;padding-top:10px;gap:10px}.sidebar h2{margin-bottom:5px}nav{display:flex;overflow:auto;padding:3px}nav button{width:auto;white-space:nowrap}.actions-form{grid-template-columns:1fr 1fr}.actions-form label:first-child{grid-column:span 2}}
@@ -82,6 +85,12 @@ const subjects = [
  "Hem- och konsumentkunskap", "Teknik", "Historia", "Religionskunskap", "Samhällskunskap",
  "Geografi", "Fysik", "Biologi", "Kemi", "Modersmål", "Språkval"
 ];
+const subjectColors = {
+ "Svenska / SVA":"#fa654c","Matematik":"#dce6f2","Engelska":"#ff8989","Musik":"#ff66ff","Bild":"#ffcccc",
+ "Idrott och hälsa":"#ffcc00","Slöjd":"#e69900","Hem- och konsumentkunskap":"#558ed5","Teknik":"#00cc00",
+ "Historia":"#ffff66","Religionskunskap":"#ffff66","Samhällskunskap":"#ffff66","Geografi":"#ffff66",
+ "Fysik":"#99ff33","Biologi":"#99ff33","Kemi":"#99ff33","Modersmål":"#7030a0","Språkval":"#31859c"
+};
 const months = ["September", "Oktober", "November", "December", "Januari", "Februari", "Mars", "April", "Maj"];
 const levels = ["", "Uppfyller ännu inte", "På god väg", "Når kriterierna", "Går längre än kriterierna"];
 const classes = {
@@ -307,6 +316,15 @@ function levelBadge(level) {
  if (level === null) return create("span","Ej ifyllt",{class:"quiet"});
  return create("span",String(level),{class:"pill level-"+level,title:levels[level]});
 }
+function applySubjectColors(grid, columnSubjects) {
+ const headers = grid.querySelectorAll("th");
+ for (const [index,name] of columnSubjects.entries()) {
+  const header = headers[index+1];
+  header.classList.add("subject-heading");
+  header.style.setProperty("--subject-fill",subjectColors[name]);
+  if (name === "Modersmål") header.style.setProperty("--subject-ink","#fff");
+ }
+}
 function learning() {
  const controls = create("div",null,{class:"learning-controls"});
  const teacherOptions = subjects.map(name => [name,"Ämneslärare · "+name]);
@@ -323,6 +341,7 @@ function learning() {
    studentButton(student),...subjects.map(name=>levelBadge(student.grades[name][month]))
   ]));
   overview.classList.add("mentor-grid");
+  applySubjectColors(overview,subjects);
   content.append(create("p","Mentorn ser alla ämnen för "+months[month].toLowerCase()+". Bläddra i sidled för att se fler ämnen.",{class:"description"}),overview);
  } else {
   content.append(create("p","Undervisande lärare fyller i "+subject.toLowerCase()+" för varje elev.",{class:"description"}));
@@ -341,9 +360,17 @@ function learning() {
    return [studentButton(student),...previous,edit];
   });
   const previousMonth = month > 0 ? [months[month-1]+" (föregående)"] : [];
-  content.append(table(["Elev",...previousMonth,months[month]],rows));
+  const grid = table(["Elev",...previousMonth,months[month]],rows);
+  applySubjectColors(grid,Array(previousMonth.length+1).fill(subject));
+  content.append(grid);
  }
- content.append(create("p","1 · Uppfyller ännu inte    2 · På god väg    3 · Når kriterierna    4 · Går längre än kriterierna",{class:"legend"}));
+ const legend = create("ul",null,{class:"legend learning-legend","aria-label":"Förklaring av nivåer"});
+ for (let level=1;level<levels.length;level++) {
+  const entry = create("li",null);
+  entry.append(levelBadge(level),document.createTextNode(levels[level]));
+  legend.append(entry);
+ }
+ content.append(legend);
 }
 function attendanceView(term) {
  const selectedMonth = attendanceMonths[term];
