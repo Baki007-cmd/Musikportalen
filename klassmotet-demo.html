@@ -43,6 +43,21 @@ th.subject-heading{background:var(--subject-fill);color:var(--subject-ink,#000)}
 dialog{max-width:min(550px,calc(100% - 24px));width:100%;border:1px solid var(--line);border-radius:16px;padding:22px;color:var(--ink)}dialog::backdrop{background:#102e2955}dialog dl{display:grid;gap:9px}dialog dt{font-weight:740}dialog dd{margin:0 0 8px}
 @media(max-width:850px){.shell{grid-template-columns:1fr;padding-top:10px;gap:10px}.sidebar h2{margin-bottom:5px}nav{display:flex;overflow:auto;padding:3px}nav button{width:auto;white-space:nowrap}.actions-form{grid-template-columns:1fr 1fr}.actions-form label:first-child{grid-column:span 2}}
 @media(max-width:520px){.card,.hero{padding:15px}.metrics{grid-template-columns:1fr}.metric strong{display:inline-block;font-size:1.3rem;margin-right:6px}.hero p{margin-bottom:5px}.actions-form{grid-template-columns:1fr}.actions-form label:first-child{grid-column:auto}}
+.report-actions{display:flex;flex-wrap:wrap;gap:8px}.report-actions button{white-space:nowrap}
+#print-report{display:none}
+@page{size:A4 landscape;margin:12mm}
+@media print{
+ body{background:white;color:#111;font-size:10pt}
+ body>:not(#print-report){display:none!important}
+ #print-report{display:block;color:#111}
+ #print-report h1{font-size:22pt;letter-spacing:normal}
+ #print-report h2{margin-top:16px;font-size:13pt;break-after:avoid}
+ #print-report p{margin:4px 0}
+ #print-report table{min-width:0;width:100%;table-layout:fixed;margin:8px 0 16px}
+ #print-report th,#print-report td{border:1px solid #bbb;padding:4px;overflow-wrap:anywhere;white-space:pre-wrap}
+ #print-report thead{display:table-header-group}
+ #print-report tr{break-inside:avoid}
+}
 </style>
 </head>
 <body>
@@ -65,6 +80,7 @@ dialog{max-width:min(550px,calc(100% - 24px));width:100%;border:1px solid var(--
    <li>Öppna <button type="button" data-go="study">Modersmål och studiehandledning</button> och visa de tre uppföljningsfälten.</li>
    <li>Markera godkända dagar i <button type="button" data-go="leave">Ledighet</button>.</li>
    <li>Registrera ett beslut under <button type="button" data-go="actions">Beslut och uppföljning</button>, ange ansvarig och ett uppföljningsdatum.</li>
+   <li>Använd Ladda ner Excel eller Skriv ut / spara som PDF för den flik du visar.</li>
   </ol>
  </section>
  <section class="card" id="content" aria-labelledby="section-title"></section>
@@ -72,6 +88,7 @@ dialog{max-width:min(550px,calc(100% - 24px));width:100%;border:1px solid var(--
 </main>
 </div>
 <dialog id="student-dialog" aria-labelledby="student-title"><h2 id="student-title"></h2><dl id="student-detail"></dl><form method="dialog"><button>Stäng</button></form></dialog>
+<section id="print-report" aria-label="Utskrift av Klassmaster"></section>
 <script>
 "use strict";
 const views = [
@@ -643,6 +660,140 @@ const descriptions = {
  leave:"Markera godkända ledighetsdagar för varje fiktiv elev. Totalt antal visas längst till höger.",
  actions:"Registrera vad ni kom överens om och när det ska följas upp."
 };
+function reportValue(field) {
+ if (field.type === "checkbox") return field.checked ? "X" : "";
+ if (!field.value) return "";
+ if (field.type === "number") return Number.isFinite(field.valueAsNumber) ? field.valueAsNumber : "";
+ if (field.matches("select.level-1, select.level-2, select.level-3, select.level-4")) return Number(field.value);
+ return field.tagName === "SELECT" ? field.selectedOptions[0]?.textContent.trim() || "" : field.value.trim();
+}
+
+function activeReport() {
+ const title = get("section-title").textContent;
+ const context = ["Klass "+get("class-select").value];
+ if (date()) context.push("Mötesdatum "+date());
+ const visibleMonth = get("learning-month") || get("attendance-month");
+ if (visibleMonth) context.push(visibleMonth.selectedOptions[0].textContent);
+ if (current === "learning") context.push(role === "mentor" || learningOverview ? "Alla ämnen" : subject);
+
+ const sections = [];
+ if (current === "overview") {
+  sections.push({title:"Klassöversikt",headers:["Mått","Värde"],rows:[
+   ["Mentor",group().mentor],
+   ["Fiktiva elever",group().students.length],
+   ["På nivå 1 eller 2 i "+subject.toLowerCase()+" · "+months[month].toLowerCase(),
+    group().students.filter(student=>[1,2].includes(student.grades[subject][month])).length],
+   ["Beslut att följa upp",actions().filter(action=>!action.done).length]
+  ]});
+ }
+ for (const grid of content.querySelectorAll("table")) {
+  const headers = Array.from(grid.tHead.rows[0].cells,cell=>cell.textContent.trim());
+  const rows = Array.from(grid.tBodies[0].rows,row=>Array.from(row.cells,cell=>{
+   const field = cell.querySelector("input, select, textarea");
+   return field ? reportValue(field) : cell.textContent.trim();
+  }));
+  const reference = grid.closest("details");
+  sections.push({title:reference?.querySelector("summary").textContent || "",headers,rows});
+ }
+ for (const fieldset of content.querySelectorAll(".record-form fieldset")) {
+  const rows = Array.from(fieldset.querySelectorAll("label"),label=>[
+   label.firstChild.textContent.trim(),reportValue(label.querySelector("input, select, textarea"))
+  ]);
+  sections.push({title:fieldset.querySelector("legend").textContent,headers:["Fält","Uppgift"],rows});
+ }
+ if (current === "attendance" || current === "springAttendance") {
+  sections.push({title:"Frånvarotrappan",headers:["Steg","Beskrivning"],rows:attendanceSteps.map((step,index)=>[index+1,step])});
+ }
+ if (current === "actions") {
+  sections.push({title:"",headers:["Beslut","Ansvarig","Följ upp den","Status"],rows:actions().map(entry=>[
+   entry.text,entry.owner,entry.due,entry.done ? "Klart" : "Att följa upp"
+  ])});
+ }
+ const slug = title.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/-$/,"");
+ return {title,context,sections,filename:"Klassmaster-"+slug+"-"+get("class-select").value.replace(" ","-")+(date() ? "-"+date() : "")};
+}
+
+let spreadsheetLoader;
+function loadSpreadsheet() {
+ if (spreadsheetLoader) return spreadsheetLoader;
+ spreadsheetLoader = new Promise((resolve,reject)=>{
+  const dependency = document.createElement("script");
+  dependency.src = "https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js";
+  dependency.integrity = "sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT";
+  dependency.crossOrigin = "anonymous";
+  dependency.addEventListener("load",()=>{
+   dependency.remove();
+   if (window.XLSX) resolve(window.XLSX);
+   else reject(new Error("Excel-exporten kunde inte laddas."));
+  },{once:true});
+  dependency.addEventListener("error",()=>{
+   dependency.remove();
+   reject(new Error("Excel-exporten kunde inte laddas."));
+  },{once:true});
+  document.head.append(dependency);
+ }).catch(error=>{
+  spreadsheetLoader = null;
+  throw error;
+ });
+ return spreadsheetLoader;
+}
+
+function reportRows(report) {
+ const rows = [["Klassmaster",report.title],["Vy",...report.context],["Endast fiktiva demouppgifter"]];
+ for (const section of report.sections) {
+  rows.push([]);
+  if (section.title) rows.push([section.title]);
+  rows.push(section.headers,...section.rows);
+ }
+ return rows;
+}
+
+async function downloadReport(control) {
+ control.disabled = true;
+ try {
+  const report = activeReport();
+  const xlsx = await loadSpreadsheet();
+  const workbook = xlsx.utils.book_new();
+  const rows = reportRows(report);
+  const worksheet = xlsx.utils.aoa_to_sheet(rows);
+  const columnCount = Math.max(...rows.map(row=>row.length));
+  worksheet["!cols"] = Array.from({length:columnCount},(_,i)=>({
+   wch:Math.min(48,Math.max(14,...rows.map(row=>String(row[i] ?? "").length+2)))
+  }));
+  xlsx.utils.book_append_sheet(workbook,worksheet,"Klassmaster");
+  xlsx.writeFileXLSX(workbook,report.filename+".xlsx",{compression:true});
+  status.textContent = "Excel-filen är klar.";
+ } catch {
+  status.textContent = "Excel-filen kunde inte laddas ner. Försök igen eller välj Skriv ut / spara som PDF.";
+ } finally {
+  control.disabled = false;
+ }
+}
+
+function preparePrint() {
+ const report = activeReport();
+ const printed = get("print-report");
+ printed.replaceChildren(
+  create("h1","Klassmaster · "+report.title),
+  create("p",report.context.join(" · ")),
+  create("p","Endast fiktiva demouppgifter")
+ );
+ for (const section of report.sections) {
+  if (section.title) printed.append(create("h2",section.title));
+  if (section.headers.length <= 8) {
+   printed.append(table(section.headers,section.rows.map(row=>row.map(String))));
+   continue;
+  }
+  // Keep the first column with each group so wide tables print legibly.
+  const columnsPerGroup = 7;
+  for (let start=1;start<section.headers.length;start+=columnsPerGroup) {
+   const end = start+columnsPerGroup;
+   const subset = row => [row[0],...row.slice(start,end)].map(String);
+   printed.append(table(subset(section.headers),section.rows.map(subset)));
+  }
+ }
+}
+
 function render() {
  for (const navButton of get("navigation").querySelectorAll("button")) {
   if (navButton.dataset.view === current) navButton.setAttribute("aria-current","page");
@@ -651,7 +802,13 @@ function render() {
  const heading = create("div",null,{class:"card-head"});
  const text = create("div",null);
  text.append(create("h2",views.find(([key])=>key===current)[1],{id:"section-title",tabindex:"-1"}),create("p",descriptions[current]));
- heading.append(text);
+ const reports = create("div",null,{class:"report-actions"});
+ const download = button("Ladda ner Excel",()=>void downloadReport(download));
+ download.title = "Ladda ner uppgifterna i den valda vyn";
+ const print = button("Skriv ut / spara som PDF",()=>window.print());
+ print.title = "Skriv ut uppgifterna i den valda vyn";
+ reports.append(download,print);
+ heading.append(text,reports);
  content.replaceChildren(heading);
  renderers[current]();
 }
@@ -680,6 +837,7 @@ for (const id of ["class-select","meeting-date"]) get(id).addEventListener("chan
  status.textContent="";
  render();
 });
+window.addEventListener("beforeprint",preparePrint);
 render();
 </script>
 </body>
