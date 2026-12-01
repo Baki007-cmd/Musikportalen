@@ -74,9 +74,42 @@ try{const saved=JSON.parse(localStorage.getItem(key)||"{}");setEditor("goals",sa
 for(const id of ["goals","instructions","ending"]){$(id).addEventListener("input",persist);$(id).addEventListener("paste",e=>{e.preventDefault();document.execCommand("insertText",false,e.clipboardData.getData("text/plain"));});}
 function chooseLight(value){document.querySelectorAll(".light").forEach(b=>b.classList.toggle("active",b.dataset.light===value));$("lightLabel").textContent=({red:"Röd – tyst arbete",yellow:"Gul – låg samtalsnivå",green:"Grön – samarbete"})[value]||"";}
 document.querySelectorAll(".light").forEach(b=>b.onclick=()=>{chooseLight(b.dataset.light);persist();});
-function stopMetro(){if(metro!==null)clearInterval(metro);metro=null;$("metro").textContent="Starta metronom";$("beat").textContent="♩";}
-function tick(){beat++;$("beat").textContent=beat%4===1?"♩ 1":"♩ "+((beat-1)%4+1);if(!audio)return;const osc=audio.createOscillator(),gain=audio.createGain(),now=audio.currentTime;osc.frequency.value=beat%4===1?880:620;gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(.15,now+.01);gain.gain.exponentialRampToValueAtTime(.0001,now+.1);osc.connect(gain);gain.connect(audio.destination);osc.start(now);osc.stop(now+.11);}
-$("metro").onclick=()=>{if(metro!==null){stopMetro();return;}const C=window.AudioContext||window.webkitAudioContext;if(C){audio ||= new C();audio.resume();}const bpm=Math.max(40,Math.min(220,Number($("bpm").value)||80));$("bpm").value=bpm;beat=0;tick();metro=setInterval(tick,60000/bpm);$("metro").textContent="Stoppa metronom";};
+const metroFace=$("metroFace");
+function stopMetro(){
+ if(metro!==null)clearInterval(metro);
+ metro=null;
+ $("metro").textContent="Starta metronom";
+ $("beat").textContent="♩";
+ metroFace.style.setProperty("--metro-beat-duration","0ms");
+ metroFace.style.setProperty("--metro-angle","0deg");
+ metroFace.setAttribute("aria-label","Metronomens pendel, stoppad");
+}
+function tick(){
+ const currentBeat=beat++%4+1;
+ $("beat").textContent="♩ "+currentBeat;
+ metroFace.style.setProperty("--metro-angle",currentBeat%2?"-27deg":"27deg");
+ metroFace.setAttribute("aria-label","Metronomens pendel, taktslag "+currentBeat);
+ if(!audio)return;
+ const osc=audio.createOscillator(),gain=audio.createGain(),now=audio.currentTime;
+ osc.frequency.value=currentBeat===1?880:620;
+ gain.gain.setValueAtTime(.0001,now);
+ gain.gain.exponentialRampToValueAtTime(.15,now+.01);
+ gain.gain.exponentialRampToValueAtTime(.0001,now+.1);
+ osc.connect(gain);gain.connect(audio.destination);
+ osc.start(now);osc.stop(now+.11);
+}
+$("metro").onclick=()=>{
+ if(metro!==null){stopMetro();return;}
+ const Audio=window.AudioContext||window.webkitAudioContext;
+ if(Audio){audio ||= new Audio();audio.resume();}
+ const bpm=Math.max(40,Math.min(220,Number($("bpm").value)||80));
+ $("bpm").value=bpm;
+ const interval=60000/bpm;
+ metroFace.style.setProperty("--metro-beat-duration",interval+"ms");
+ beat=0;tick();
+ metro=setInterval(tick,interval);
+ $("metro").textContent="Stoppa metronom";
+};
 $("bpm").onchange=()=>{if(metro!==null){stopMetro();$("metro").click();}};
 $("fullscreen").onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else $("board").requestFullscreen?.();};
 const dockToggle=$("dockToggle"),dock=document.querySelector(".bottom-dock");dockToggle.addEventListener("click",()=>{const collapsed=dock.classList.toggle("collapsed");dockToggle.setAttribute("aria-expanded",String(!collapsed));dockToggle.textContent=collapsed?"Verktyg ⌃":"Dölj ⌄";dockToggle.title=collapsed?"Visa verktygsfältet":"Dölj verktygsfältet";});
@@ -86,9 +119,10 @@ display();
 
 let cloudClient=null,cloudUser=null,openedBoardId=null;
 function boardStatus(s){$("boardStatus").textContent=s;}
-function getTileTitles(){const titles={};document.querySelectorAll("#tiles [data-tile]").forEach(tile=>{titles[tile.dataset.tile]=tile.querySelector("h2")?.textContent||"";});return titles;}
-function restoreTileTitles(titles){document.querySelectorAll("#tiles [data-tile]").forEach(tile=>{const title=tile.querySelector("h2");if(title)title.textContent=typeof titles?.[tile.dataset.tile]==="string"&&titles[tile.dataset.tile].trim()?titles[tile.dataset.tile].trim():defaultTileTitles[tile.dataset.tile];});}
-const defaultTileTitles={};document.querySelectorAll("#tiles [data-tile]").forEach(tile=>{defaultTileTitles[tile.dataset.tile]=tile.querySelector("h2")?.textContent||"";const button=document.createElement("button");button.type="button";button.className="rename-tile";button.textContent="Byt rubrik";button.title="Ändra namnet på denna ruta";button.addEventListener("click",()=>{const heading=tile.querySelector("h2");const next=prompt("Nytt namn på rutan:",heading.textContent);if(next===null)return;const name=next.trim().slice(0,70);if(name)heading.textContent=name;});tile.querySelector("h2")?.after(button);});
+const titledTiles=document.querySelectorAll("#tiles [data-tile], #floatingMetronome");
+function getTileTitles(){const titles={};titledTiles.forEach(tile=>{titles[tile.dataset.tile]=tile.querySelector("h2")?.textContent||"";});return titles;}
+function restoreTileTitles(titles){titledTiles.forEach(tile=>{const title=tile.querySelector("h2");if(title)title.textContent=typeof titles?.[tile.dataset.tile]==="string"&&titles[tile.dataset.tile].trim()?titles[tile.dataset.tile].trim():defaultTileTitles[tile.dataset.tile];});}
+const defaultTileTitles={};titledTiles.forEach(tile=>{defaultTileTitles[tile.dataset.tile]=tile.querySelector("h2")?.textContent||"";const button=document.createElement("button");button.type="button";button.className="rename-tile";button.textContent="Byt rubrik";button.title="Ändra namnet på denna ruta";button.addEventListener("click",()=>{const heading=tile.querySelector("h2");const next=prompt("Nytt namn på rutan:",heading.textContent);if(next===null)return;const name=next.trim().slice(0,70);if(name)heading.textContent=name;});tile.querySelector("h2")?.after(button);});
 function boardSnapshot(){return {tileTitles:getTileTitles(),grade:$("boardGrade").value,day:$("boardDay").value,lessonTime:$("boardTime").value,background:$("background").value,goals:$("goals").innerText,instructions:$("instructions").innerText,goalsHtml:$("goals").innerHTML,instructionsHtml:$("instructions").innerHTML,ending:$("ending").innerText,endingHtml:$("ending").innerHTML,light:document.querySelector(".light.active")?.dataset.light||"green",minutes:Number($("minutes").value)||10,remaining,timerDuration,bpm:Number($("bpm").value)||80,tilePositions:getTilePositions(),visibleExtras:getVisibleExtras()};}
 function restoreBoard(data){restoreTileTitles(data.tileTitles);$("boardGrade").value=String(data.grade||$("boardGrade").value);if(data.day)$("boardDay").value=data.day;if(data.lessonTime)$("boardTime").value=data.lessonTime;stopTimer();stopMetro();setBackground(data.background||"blue");setEditor("goals",data.goalsHtml,data.goals);setEditor("instructions",data.instructionsHtml,data.instructions);setEditor("ending",data.endingHtml,data.ending);chooseLight(["red","yellow","green"].includes(data.light)?data.light:"green");$("minutes").value=Math.max(1,Math.min(180,Number(data.minutes)||10));remaining=Math.max(0,Math.min(10800,Number.isFinite(Number(data.remaining))?Number(data.remaining):600));timerDuration=Math.max(remaining,Math.round(clamp(Number(data.timerDuration)||Number($("minutes").value)*60,60,10800)));$("bpm").value=Math.max(40,Math.min(220,Number(data.bpm)||80));display();persist();applyTilePositions(data.tilePositions||{});persistPositions();setVisibleExtras(Array.isArray(data.visibleExtras)?data.visibleExtras:[]);resizeTextAreas();}
 async function listBoards(){const {data,error}=await cloudClient.from("classroom_boards").select("id,title,content,updated_at").eq("owner_id",cloudUser.id).order("updated_at",{ascending:false});if(error)throw error;const root=$("savedBoards");root.replaceChildren();const filtered=data||[];if(!filtered.length)root.textContent="Du har inga sparade tavlor ännu.";for(const item of filtered){const open=document.createElement("button");open.textContent="Öppna: "+item.title+" ("+[item.content?.day,item.content?.grade?"åk "+item.content.grade:"",item.content?.lessonTime].filter(Boolean).join(", ")+")";open.onclick=()=>{openedBoardId=item.id;$("boardName").value=item.title;restoreBoard(item.content||{});$("updateBoard").hidden=false;boardStatus("Tavlan öppnad. Välj Uppdatera öppnad tavla för att ändra originalet eller Spara som ny tavla för en kopia.");};const remove=document.createElement("button");remove.className="secondary";remove.textContent="Ta bort";remove.onclick=async()=>{if(!confirm("Ta bort den sparade klassrumstavlan?"))return;const {error}=await cloudClient.from("classroom_boards").delete().eq("id",item.id).eq("owner_id",cloudUser.id);if(error){boardStatus(error.message);return;}if(openedBoardId===item.id){openedBoardId=null;$("updateBoard").hidden=true;}await listBoards();boardStatus("Tavlan togs bort.");};root.append(open,remove);}}
@@ -184,8 +218,7 @@ const tileEls=[...tiles.querySelectorAll("[data-tile]")];
 const defaultPositions={
  goals:{x:2,y:2},
  activities:{x:51,y:2},
- ending:{x:2,y:45},
- metronome:{x:35,y:74}
+ ending:{x:2,y:45}
 };
 const isMobileBoard=()=>window.matchMedia("(max-width:700px)").matches;
 let desktopTilePositions={};
@@ -315,7 +348,8 @@ function setupFloatingTool(panel,drag,resize,storageKey,minWidth,maxWidth,previo
 const floatingTools={
  timer:setupFloatingTool($("floatingTimer"),$("timerDrag"),$("timerResize"),"musikportalen-floating-timer-geometry",150,360),
  quiet:setupFloatingTool($("floatingQuiet"),$("quietDrag"),$("quietResize"),"musikportalen-floating-quiet-geometry",95,310),
- clock:setupFloatingTool($("floatingClock"),$("clockDrag"),$("clockResize"),"musikportalen-floating-clock-geometry",130,310,"musikportalen-floating-clock-position")
+ clock:setupFloatingTool($("floatingClock"),$("clockDrag"),$("clockResize"),"musikportalen-floating-clock-geometry",130,310,"musikportalen-floating-clock-position"),
+ metronome:setupFloatingTool($("floatingMetronome"),$("metroDrag"),$("metroResize"),"musikportalen-floating-metronome-geometry",150,360)
 };
 function setupToolView(select,analog,digital,tool,storageKey){
  function apply(){
@@ -335,15 +369,16 @@ function setupToolView(select,analog,digital,tool,storageKey){
 }
 setupToolView(clockView,clockFace,$("digitalClock"),floatingTools.clock,"musikportalen-floating-clock-view");
 setupToolView($("timerView"),timerFace,countdown,floatingTools.timer,"musikportalen-floating-timer-view");
-const extraIds=["timer","quiet","clock","metronome"];
-function extraPanel(id){return floatingTools[id]?.panel||tiles.querySelector('[data-tile="'+id+'"]');}
+setupToolView($("metroView"),metroFace,$("beat"),floatingTools.metronome,"musikportalen-floating-metronome-view");
+const extraIds=Object.keys(floatingTools);
 const extrasKey="musikportalen-visible-extras";
-function getVisibleExtras(){return extraIds.filter(id=>!extraPanel(id).hidden);}
+function getVisibleExtras(){return extraIds.filter(id=>!floatingTools[id].panel.hidden);}
 function setVisibleExtras(ids){
  const selected=Array.isArray(ids)?ids:[];
  for(const id of extraIds){
-  extraPanel(id).hidden=!selected.includes(id);
-  floatingTools[id]?.fit();
+  const tool=floatingTools[id];
+  tool.panel.hidden=!selected.includes(id);
+  tool.fit();
  }
  try{localStorage.setItem(extrasKey,JSON.stringify(getVisibleExtras()));}catch{}
  document.querySelectorAll(".extra-toggle").forEach(button=>button.setAttribute("aria-pressed",String(selected.includes(button.dataset.extra))));
