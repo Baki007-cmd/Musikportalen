@@ -73,7 +73,7 @@ dialog{max-width:min(550px,calc(100% - 24px));width:100%;border:1px solid var(--
  <section class="card guide" id="guide" hidden aria-labelledby="guide-title">
   <h2 id="guide-title">Så kan du presentera Klassmaster</h2>
   <ol>
-   <li>Visa <button type="button" data-go="overview">Översikten</button> för 4 demo och välj mötesdatum. Prova Registrera fiktiv elev.</li>
+   <li>Visa <button type="button" data-go="overview">Översikten</button> för 4 demo och välj mötesdatum. Prova Registrera fiktiv elev eller Importera klasslista.</li>
    <li>Öppna <button type="button" data-go="learning">Generell kunskapsuppföljning</button>. Välj Ämneslärare · Musik och fyll i en nivå för november. Klicka på Se alla ämnen för att se ändringen i klassens översikt. Prova sedan att växla till Mentor.</li>
    <li>Gå till <button type="button" data-go="attendance">Frånvaro HT-26</button> och jämför oktober med november. Visa <button type="button" data-go="springAttendance">Frånvaro VT-27</button> för att se vårterminen.</li>
    <li>Öppna <button type="button" data-go="incidents">Utvisning</button> och växla mellan undervisande lärare, mottagare och mentor.</li>
@@ -302,6 +302,105 @@ function actions() {
   {text:"Följ upp frånvaron vid nästa mentorssamtal",owner:group().mentor,due:"2026-12-08",done:false}
  ] : [];
 }
+function demoStudent(firstName,lastName) {
+ return {
+  name:firstName+" "+lastName,firstName,lastName,leaveDays:new Set(),
+  grades:Object.fromEntries(subjects.map(subject=>[subject,Array(months.length).fill(null)])),
+  absence:Object.fromEntries(Object.entries(terms).map(([term,termMonths])=>[term,termMonths.map(()=>({}))])),
+  followup:"Ingen planerad"
+ };
+}
+
+function cleanName(value) {
+ return typeof value === "string" ? value.trim().replace(/\s+/g," ").normalize("NFC") : "";
+}
+
+function studentNameKey(first,last) {
+ return (first+" "+last).toLocaleLowerCase("sv");
+}
+
+function readClassList(xlsx,bytes,isCsv,students) {
+ const workbook = xlsx.read(isCsv ? new TextDecoder().decode(bytes) : bytes,{type:isCsv ? "string" : "array",raw:true,sheetRows:502});
+ const worksheet = workbook.Sheets[workbook.SheetNames[0]];
+ if (!worksheet?.["!ref"]) throw new Error("Filen är tom.");
+ const used = xlsx.utils.decode_range(worksheet["!fullref"] || worksheet["!ref"]);
+ if (used.e.r >= 501 || used.e.c >= 100) throw new Error("Listan får innehålla högst 500 elevrader och 100 kolumner.");
+ const [header,...rows] = xlsx.utils.sheet_to_json(worksheet,{header:1,blankrows:false});
+ const headers = header.map(value=>cleanName(value).toLocaleLowerCase("sv"));
+ const firstColumn = headers.indexOf("förnamn");
+ const lastColumn = headers.indexOf("efternamn");
+ if (firstColumn < 0 || lastColumn < 0) {
+  throw new Error("Skriv Förnamn och Efternamn som rubriker på första raden i det första bladet.");
+ }
+ const known = new Set(students.map(student=>studentNameKey(student.firstName,student.lastName)));
+ const added = [];
+ let duplicates = 0;
+ let incomplete = 0;
+ for (const row of rows) {
+  const first = cleanName(row[firstColumn]);
+  const last = cleanName(row[lastColumn]);
+  if (!first && !last && row[firstColumn] == null && row[lastColumn] == null) continue;
+  if (!first || !last || first.length > 60 || last.length > 60) {
+   incomplete++;
+   continue;
+  }
+  const key = studentNameKey(first,last);
+  if (known.has(key)) {
+   duplicates++;
+   continue;
+  }
+  known.add(key);
+  added.push(demoStudent(first,last));
+ }
+ return {added,duplicates,incomplete};
+}
+
+function classListImport() {
+ const panel = create("details",null,{class:"reference",id:"class-list-import"});
+ panel.append(create("summary","Importera klasslista"));
+ const form = create("form",null,{class:"enrollment-form"});
+ const input = create("input",null,{type:"file",accept:".xlsx,.csv",id:"class-list-file",required:""});
+ const label = create("label","Excel- eller CSV-fil med påhittade namn",{for:input.id});
+ label.append(input);
+ const submit = create("button","Importera till vald klass",{type:"submit",class:"primary"});
+ form.append(label,submit);
+ const help = create("p","Använd kolumnerna Förnamn och Efternamn på första raden i det första bladet. Importen lägger till elever i "+get("class-select").value+".",{class:"description"});
+ panel.append(help,form);
+ form.addEventListener("submit",async event=>{
+  event.preventDefault();
+  const file = input.files[0];
+  if (!file || submit.disabled) return;
+  if (!/\.(xlsx|csv)$/i.test(file.name) || file.size > 2 * 1024 * 1024) {
+   status.textContent = "Välj en .xlsx- eller .csv-fil på högst 2 MB.";
+   return;
+  }
+  const selectedClass = get("class-select").value;
+  const students = group().students;
+  submit.disabled = true;
+  status.textContent = "Läser klasslistan …";
+  try {
+   const [xlsx,bytes] = await Promise.all([loadSpreadsheet(),file.arrayBuffer()]);
+   if (!form.isConnected) return;
+   const {added,duplicates,incomplete} = readClassList(xlsx,bytes,/\.csv$/i.test(file.name),students);
+   students.push(...added);
+   const messages = [added.length+(added.length === 1 ? " elev" : " elever")+" lades till i "+selectedClass+"."];
+   if (duplicates) messages.push(duplicates+(duplicates === 1 ? " dubblettrad hoppades över." : " dubblettrader hoppades över."));
+   if (incomplete) messages.push(incomplete+(incomplete === 1 ? " rad hade ofullständiga eller för långa namn." : " rader hade ofullständiga eller för långa namn."));
+   if (added.length) {
+    render();
+    get("class-list-import").open = true;
+    get("class-list-import").querySelector("summary").focus();
+   }
+   status.textContent = messages.join(" ");
+  } catch (error) {
+   if (form.isConnected) status.textContent = "Importen kunde inte genomföras. "+error.message;
+  } finally {
+   submit.disabled = false;
+  }
+ });
+ return panel;
+}
+
 function studentRegistration() {
  const registration = create("details",null,{class:"reference",id:"student-registration"});
  registration.append(create("summary","Registrera fiktiv elev"));
@@ -317,20 +416,15 @@ function studentRegistration() {
   event.preventDefault();
   const firstName = get("new-first-name");
   const lastName = get("new-last-name");
-  const first = firstName.value.trim().replace(/\s+/g," ");
-  const last = lastName.value.trim().replace(/\s+/g," ");
+  const first = cleanName(firstName.value);
+  const last = cleanName(lastName.value);
   if (!first || !last) {
    status.textContent = "Fyll i både förnamn och efternamn.";
    (first ? lastName : firstName).focus();
    return;
   }
   const name = first+" "+last;
-  group().students.push({
-   name,firstName:first,lastName:last,leaveDays:new Set(),
-   grades:Object.fromEntries(subjects.map(subject=>[subject,Array(months.length).fill(null)])),
-   absence:Object.fromEntries(Object.entries(terms).map(([term,termMonths])=>[term,termMonths.map(()=>({}))])),
-   followup:"Ingen planerad"
-  });
+  group().students.push(demoStudent(first,last));
   render();
   get("student-registration").open = true;
   get("new-first-name").focus();
@@ -350,7 +444,7 @@ function overview() {
   metric.append(create("strong",String(number)),document.createTextNode(label));
   metrics.append(metric);
  }
- content.append(create("p",group().mentor,{class:"quiet"}),metrics,studentRegistration(),
+ content.append(create("p",group().mentor,{class:"quiet"}),metrics,studentRegistration(),classListImport(),
   table(["Elev","Frånvaro i november","Uppföljning"],group().students.map(s=>[studentButton(s),s.absence.autumn[3].percent ? s.absence.autumn[3].percent+" %" : "Ej ifyllt",s.followup])));
 }
 function demoSelect(labelText, id, options, value, onChange) {
@@ -758,11 +852,11 @@ function loadSpreadsheet() {
   dependency.addEventListener("load",()=>{
    dependency.remove();
    if (window.XLSX) resolve(window.XLSX);
-   else reject(new Error("Excel-exporten kunde inte laddas."));
+   else reject(new Error("Excel-stödet kunde inte laddas."));
   },{once:true});
   dependency.addEventListener("error",()=>{
    dependency.remove();
-   reject(new Error("Excel-exporten kunde inte laddas."));
+   reject(new Error("Excel-stödet kunde inte laddas."));
   },{once:true});
   document.head.append(dependency);
  }).catch(error=>{
