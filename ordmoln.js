@@ -37,11 +37,10 @@
  function renderRoom(next) {
   state = next;
   byId("hostQuestion").textContent = next.question;
-  byId("cloudShow").textContent = next.showing ? "Dölj resultat" : "Visa resultat";
   byId("cloudCollect").textContent = next.accepting ? "Stäng insamlingen" : "Öppna insamlingen";
-  byId("cloudWords").hidden = !next.showing || !next.words.length;
-  byId("cloudWaiting").hidden = next.showing && next.words.length > 0;
-  byId("cloudWaiting").textContent = next.showing ? "Inga svar att visa ännu." : "Resultatet är dolt.";
+  byId("cloudWords").hidden = next.words.length === 0;
+  byId("cloudWaiting").hidden = next.words.length > 0;
+  byId("cloudWaiting").textContent = next.accepting ? "Väntar på svar …" : "Inga svar inkom.";
   byId("cloudJoin").hidden = !next.accepting;
   const signature = JSON.stringify(next.words);
   if (signature === previousWords) return;
@@ -51,12 +50,14 @@
   const focusedWord = review.contains(document.activeElement) ? document.activeElement.dataset.word : "";
   words.replaceChildren();
   review.replaceChildren();
-  const max = next.words[0]?.count || 1;
+  const max = next.words[0]?.count ?? 0;
+  const min = next.words.at(-1)?.count ?? 0;
   for (const [index, item] of next.words.entries()) {
    const word = document.createElement("span");
    word.className = "cloud-word";
    word.textContent = item.word;
-   word.style.fontSize = (max === 1 ? 1.65 : 1.1 + 3 * Math.sqrt(item.count / max)) + "rem";
+   const fontSize = max === min ? 2.5 : 1.4 + 2.8 * (item.count - min) / (max - min);
+   word.style.fontSize = fontSize + "rem";
    word.style.color = colours[index % colours.length];
    word.title = item.count + " svar";
    words.append(word);
@@ -217,7 +218,7 @@
    button.disabled = true;
    try {
     const {id} = await call("create", {question});
-    showRoom(id, {question, accepting: true, showing: false, words: []});
+    showRoom(id, {question, accepting: true, words: []});
     create.reset();
     status.textContent = "";
    } catch (error) {
@@ -226,7 +227,6 @@
     button.disabled = false;
    }
   });
-  byId("cloudShow").addEventListener("click", () => void hostRequest("show", {enabled: !state.showing}));
   byId("cloudCollect").addEventListener("click", () => void hostRequest("collect", {enabled: !state.accepting}));
   byId("cloudEnd").addEventListener("click", () => {
    if (window.confirm("Avsluta ordmolnet och radera alla svar?")) void hostRequest("delete");
