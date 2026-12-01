@@ -181,7 +181,12 @@ $("newBoard").onclick=()=>{openedBoardId=null;$("updateBoard").hidden=true;$("bo
 
 const tiles=$("tiles"),positionsKey="musikportalen-tile-positions";
 const tileEls=[...tiles.querySelectorAll("[data-tile]")];
-const defaultPositions=[[2,74],[2,2],[51,2],[2,45],[35,74],[68,74]];
+const defaultPositions={
+ goals:{x:2,y:2},
+ activities:{x:51,y:2},
+ ending:{x:2,y:45},
+ metronome:{x:35,y:74}
+};
 const isMobileBoard=()=>window.matchMedia("(max-width:700px)").matches;
 let desktopTilePositions={};
 function clamp(n,min,max){return Math.min(max,Math.max(min,n));}
@@ -199,15 +204,17 @@ function getTilePositions(){
 }
 function applyTilePositions(saved){
  desktopTilePositions=JSON.parse(JSON.stringify(saved||{}));
- tileEls.forEach((tile,i)=>{
-  const p=saved?.[tile.dataset.tile]||{};
+ tileEls.forEach(tile=>{
+  const tileId=tile.dataset.tile;
+  const p=saved?.[tileId]||{};
+  const fallback=defaultPositions[tileId]||{x:0,y:0};
   const defaultWidth=tile.dataset.tile==="ending"?48:["goals","activities"].includes(tile.dataset.tile)?47:30;
   const width=Number.isFinite(Number(p.w))&&Number(p.w)>0?Number(p.w):defaultWidth;
   tile.style.width=clamp(width,18,100)+"%";
   tile.style.height=tile.dataset.tile==="ending"&&!p.h?"175px":"";
   if(Number.isFinite(Number(p.h))&&Number(p.h)>0)tile.style.height=clamp(Number(p.h),135,1200)+"px";
-  const x=Number.isFinite(Number(p.x))?Number(p.x):defaultPositions[i][0];
-  const y=Number.isFinite(Number(p.y))?Number(p.y):defaultPositions[i][1];
+  const x=Number.isFinite(Number(p.x))?Number(p.x):fallback.x;
+  const y=Number.isFinite(Number(p.y))?Number(p.y):fallback.y;
   tile.style.left=clamp(x,0,Math.max(0,100-tile.offsetWidth/tiles.clientWidth*100))+"%";
   tile.style.top=clamp(y,0,Math.max(0,100-tile.offsetHeight/tiles.clientHeight*100))+"%";
  });
