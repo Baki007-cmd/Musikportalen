@@ -25,12 +25,37 @@ function updateClock(){
 updateClock();
 setInterval(updateClock,1000);
 
-function display(){const m=Math.floor(remaining/60),s=remaining%60;$("countdown").textContent=String(m).padStart(2,"0")+":"+String(s).padStart(2,"0");}
+const timerFace=$("timerFace"),countdown=$("countdown"),timerDone=$("timerDone");
+let timerDuration=600;
+function display(){
+ const minutes=Math.floor(remaining/60),seconds=remaining%60;
+ const time=String(minutes).padStart(2,"0")+":"+String(seconds).padStart(2,"0");
+ countdown.textContent=time;
+ timerFace.style.setProperty("--time-left",Math.min(100,remaining/timerDuration*100)+"%");
+ timerFace.setAttribute("aria-label","Tid kvar: "+time);
+ const message=remaining===0?"Tiden är slut!":"";
+ if(timerDone.textContent!==message)timerDone.textContent=message;
+}
 function stopTimer(){running=false;if(timer!==null)clearInterval(timer);timer=null;}
-function setMinutes(){remaining=Math.max(1,Math.min(180,Number($("minutes").value)||10))*60;display();}
+function setMinutes(){
+ timerDuration=Math.round(Math.max(1,Math.min(180,Number($("minutes").value)||10))*60);
+ remaining=timerDuration;
+ display();
+}
 $("minutes").onchange=()=>{if(!running)setMinutes();};
-$("timerStart").onclick=()=>{if(running)return;if(remaining<=0)setMinutes();running=true;let end=Date.now()+remaining*1000;timer=setInterval(()=>{remaining=Math.max(0,Math.ceil((end-Date.now())/1000));display();if(remaining===0){stopTimer();$("countdown").textContent="Tiden är slut!";}},200);};
-$("timerPause").onclick=stopTimer;$("timerReset").onclick=()=>{stopTimer();setMinutes();};
+$("timerStart").onclick=()=>{
+ if(running)return;
+ if(remaining<=0)setMinutes();
+ running=true;
+ const end=Date.now()+remaining*1000;
+ timer=setInterval(()=>{
+  remaining=Math.max(0,Math.ceil((end-Date.now())/1000));
+  display();
+  if(remaining===0)stopTimer();
+ },200);
+};
+$("timerPause").onclick=stopTimer;
+$("timerReset").onclick=()=>{stopTimer();setMinutes();};
 function setEditor(id,html,plain){const el=$(id);if(typeof html!=="string"){el.innerText=plain||"";return;}const t=document.createElement("template");t.innerHTML=html;const allowed=new Set(["B","STRONG","I","EM","U","UL","OL","LI","P","DIV","BR","SPAN"]);function clean(root){for(const n of [...root.childNodes]){if(n.nodeType===1){clean(n);if(!allowed.has(n.tagName)){n.replaceWith(...n.childNodes);continue;}const size=n.style.fontSize;for(const a of [...n.attributes])n.removeAttribute(a.name);if(n.tagName==="SPAN"&&["16px","20px","24px","28px","32px","40px"].includes(size))n.style.fontSize=size;}else if(n.nodeType!==3)n.remove();}}clean(t.content);el.innerHTML=t.innerHTML;}
 function persist(){try{localStorage.setItem(key,JSON.stringify({goals:$("goals").innerText,instructions:$("instructions").innerText,goalsHtml:$("goals").innerHTML,instructionsHtml:$("instructions").innerHTML,ending:$("ending").innerText,endingHtml:$("ending").innerHTML,light:document.querySelector(".light.active")?.dataset.light}));}catch{}}
 const endingTile=document.querySelector('[data-tile="activities"]').cloneNode(true);
@@ -64,8 +89,8 @@ function boardStatus(s){$("boardStatus").textContent=s;}
 function getTileTitles(){const titles={};document.querySelectorAll("#tiles [data-tile]").forEach(tile=>{titles[tile.dataset.tile]=tile.querySelector("h2")?.textContent||"";});return titles;}
 function restoreTileTitles(titles){document.querySelectorAll("#tiles [data-tile]").forEach(tile=>{const title=tile.querySelector("h2");if(title)title.textContent=typeof titles?.[tile.dataset.tile]==="string"&&titles[tile.dataset.tile].trim()?titles[tile.dataset.tile].trim():defaultTileTitles[tile.dataset.tile];});}
 const defaultTileTitles={};document.querySelectorAll("#tiles [data-tile]").forEach(tile=>{defaultTileTitles[tile.dataset.tile]=tile.querySelector("h2")?.textContent||"";const button=document.createElement("button");button.type="button";button.className="rename-tile";button.textContent="Byt rubrik";button.title="Ändra namnet på denna ruta";button.addEventListener("click",()=>{const heading=tile.querySelector("h2");const next=prompt("Nytt namn på rutan:",heading.textContent);if(next===null)return;const name=next.trim().slice(0,70);if(name)heading.textContent=name;});tile.querySelector("h2")?.after(button);});
-function boardSnapshot(){return {tileTitles:getTileTitles(),grade:$("boardGrade").value,day:$("boardDay").value,lessonTime:$("boardTime").value,background:$("background").value,goals:$("goals").innerText,instructions:$("instructions").innerText,goalsHtml:$("goals").innerHTML,instructionsHtml:$("instructions").innerHTML,ending:$("ending").innerText,endingHtml:$("ending").innerHTML,light:document.querySelector(".light.active")?.dataset.light||"green",minutes:Number($("minutes").value)||10,remaining,bpm:Number($("bpm").value)||80,tilePositions:getTilePositions(),visibleExtras:getVisibleExtras()};}
-function restoreBoard(data){restoreTileTitles(data.tileTitles);$("boardGrade").value=String(data.grade||$("boardGrade").value);if(data.day)$("boardDay").value=data.day;if(data.lessonTime)$("boardTime").value=data.lessonTime;stopTimer();stopMetro();setBackground(data.background||"blue");setEditor("goals",data.goalsHtml,data.goals);setEditor("instructions",data.instructionsHtml,data.instructions);setEditor("ending",data.endingHtml,data.ending);chooseLight(["red","yellow","green"].includes(data.light)?data.light:"green");$("minutes").value=Math.max(1,Math.min(180,Number(data.minutes)||10));remaining=Math.max(0,Math.min(10800,Number.isFinite(Number(data.remaining))?Number(data.remaining):600));$("bpm").value=Math.max(40,Math.min(220,Number(data.bpm)||80));display();persist();applyTilePositions(data.tilePositions||{});persistPositions();setVisibleExtras(Array.isArray(data.visibleExtras)?data.visibleExtras:[]);resizeTextAreas();}
+function boardSnapshot(){return {tileTitles:getTileTitles(),grade:$("boardGrade").value,day:$("boardDay").value,lessonTime:$("boardTime").value,background:$("background").value,goals:$("goals").innerText,instructions:$("instructions").innerText,goalsHtml:$("goals").innerHTML,instructionsHtml:$("instructions").innerHTML,ending:$("ending").innerText,endingHtml:$("ending").innerHTML,light:document.querySelector(".light.active")?.dataset.light||"green",minutes:Number($("minutes").value)||10,remaining,timerDuration,bpm:Number($("bpm").value)||80,tilePositions:getTilePositions(),visibleExtras:getVisibleExtras()};}
+function restoreBoard(data){restoreTileTitles(data.tileTitles);$("boardGrade").value=String(data.grade||$("boardGrade").value);if(data.day)$("boardDay").value=data.day;if(data.lessonTime)$("boardTime").value=data.lessonTime;stopTimer();stopMetro();setBackground(data.background||"blue");setEditor("goals",data.goalsHtml,data.goals);setEditor("instructions",data.instructionsHtml,data.instructions);setEditor("ending",data.endingHtml,data.ending);chooseLight(["red","yellow","green"].includes(data.light)?data.light:"green");$("minutes").value=Math.max(1,Math.min(180,Number(data.minutes)||10));remaining=Math.max(0,Math.min(10800,Number.isFinite(Number(data.remaining))?Number(data.remaining):600));timerDuration=Math.max(remaining,Math.round(clamp(Number(data.timerDuration)||Number($("minutes").value)*60,60,10800)));$("bpm").value=Math.max(40,Math.min(220,Number(data.bpm)||80));display();persist();applyTilePositions(data.tilePositions||{});persistPositions();setVisibleExtras(Array.isArray(data.visibleExtras)?data.visibleExtras:[]);resizeTextAreas();}
 async function listBoards(){const {data,error}=await cloudClient.from("classroom_boards").select("id,title,content,updated_at").eq("owner_id",cloudUser.id).order("updated_at",{ascending:false});if(error)throw error;const root=$("savedBoards");root.replaceChildren();const filtered=data||[];if(!filtered.length)root.textContent="Du har inga sparade tavlor ännu.";for(const item of filtered){const open=document.createElement("button");open.textContent="Öppna: "+item.title+" ("+[item.content?.day,item.content?.grade?"åk "+item.content.grade:"",item.content?.lessonTime].filter(Boolean).join(", ")+")";open.onclick=()=>{openedBoardId=item.id;$("boardName").value=item.title;restoreBoard(item.content||{});$("updateBoard").hidden=false;boardStatus("Tavlan öppnad. Välj Uppdatera öppnad tavla för att ändra originalet eller Spara som ny tavla för en kopia.");};const remove=document.createElement("button");remove.className="secondary";remove.textContent="Ta bort";remove.onclick=async()=>{if(!confirm("Ta bort den sparade klassrumstavlan?"))return;const {error}=await cloudClient.from("classroom_boards").delete().eq("id",item.id).eq("owner_id",cloudUser.id);if(error){boardStatus(error.message);return;}if(openedBoardId===item.id){openedBoardId=null;$("updateBoard").hidden=true;}await listBoards();boardStatus("Tavlan togs bort.");};root.append(open,remove);}}
 // PDF via webbläsarens utskriftsdialog; välj "Spara som PDF".
 const pdfButton=$("exportPdf");
@@ -281,24 +306,28 @@ function setupFloatingTool(panel,drag,resize,storageKey,minWidth,maxWidth,previo
  return {panel,fit};
 }
 const floatingTools={
+ timer:setupFloatingTool($("floatingTimer"),$("timerDrag"),$("timerResize"),"musikportalen-floating-timer-geometry",150,360),
  quiet:setupFloatingTool($("floatingQuiet"),$("quietDrag"),$("quietResize"),"musikportalen-floating-quiet-geometry",95,310),
  clock:setupFloatingTool($("floatingClock"),$("clockDrag"),$("clockResize"),"musikportalen-floating-clock-geometry",130,310,"musikportalen-floating-clock-position")
 };
-const clockViewKey="musikportalen-floating-clock-view";
-function setClockView(){
- clockFace.hidden=clockView.value==="digital";
- $("digitalClock").hidden=clockView.value==="analog";
- floatingTools.clock.fit();
+function setupToolView(select,analog,digital,tool,storageKey){
+ function apply(){
+  analog.hidden=select.value==="digital";
+  digital.hidden=select.value==="analog";
+  tool.fit();
+ }
+ try{
+  const saved=localStorage.getItem(storageKey);
+  if(["both","analog","digital"].includes(saved))select.value=saved;
+ }catch{}
+ apply();
+ select.addEventListener("change",()=>{
+  apply();
+  try{localStorage.setItem(storageKey,select.value);}catch{}
+ });
 }
-try{
- const saved=localStorage.getItem(clockViewKey);
- if(["both","analog","digital"].includes(saved))clockView.value=saved;
-}catch{}
-setClockView();
-clockView.addEventListener("change",()=>{
- setClockView();
- try{localStorage.setItem(clockViewKey,clockView.value);}catch{}
-});
+setupToolView(clockView,clockFace,$("digitalClock"),floatingTools.clock,"musikportalen-floating-clock-view");
+setupToolView($("timerView"),timerFace,countdown,floatingTools.timer,"musikportalen-floating-timer-view");
 const extraIds=["timer","quiet","clock","metronome"];
 function extraPanel(id){return floatingTools[id]?.panel||tiles.querySelector('[data-tile="'+id+'"]');}
 const extrasKey="musikportalen-visible-extras";
