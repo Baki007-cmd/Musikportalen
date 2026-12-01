@@ -57,7 +57,7 @@ $("timerStart").onclick=()=>{
 $("timerPause").onclick=stopTimer;
 $("timerReset").onclick=()=>{stopTimer();setMinutes();};
 function setEditor(id,html,plain){const el=$(id);if(typeof html!=="string"){el.innerText=plain||"";return;}const t=document.createElement("template");t.innerHTML=html;const allowed=new Set(["B","STRONG","I","EM","U","UL","OL","LI","P","DIV","BR","SPAN"]);function clean(root){for(const n of [...root.childNodes]){if(n.nodeType===1){clean(n);if(!allowed.has(n.tagName)){n.replaceWith(...n.childNodes);continue;}const size=n.style.fontSize;for(const a of [...n.attributes])n.removeAttribute(a.name);if(n.tagName==="SPAN"&&["16px","20px","24px","28px","32px","40px"].includes(size))n.style.fontSize=size;}else if(n.nodeType!==3)n.remove();}}clean(t.content);el.innerHTML=t.innerHTML;}
-function persist(){try{localStorage.setItem(key,JSON.stringify({goals:$("goals").innerText,instructions:$("instructions").innerText,goalsHtml:$("goals").innerHTML,instructionsHtml:$("instructions").innerHTML,ending:$("ending").innerText,endingHtml:$("ending").innerHTML,light:document.querySelector(".light.active")?.dataset.light}));}catch{}}
+function persist(){try{localStorage.setItem(key,JSON.stringify({boardTitle:boardTitle.value,goals:$("goals").innerText,instructions:$("instructions").innerText,goalsHtml:$("goals").innerHTML,instructionsHtml:$("instructions").innerHTML,ending:$("ending").innerText,endingHtml:$("ending").innerHTML,light:document.querySelector(".light.active")?.dataset.light}));}catch{}}
 const endingTile=document.querySelector('[data-tile="activities"]').cloneNode(true);
 endingTile.dataset.tile="ending";
 endingTile.querySelector("h2").textContent="AVSLUT";
@@ -70,7 +70,9 @@ endingStyle.textContent='#tiles [data-tile="ending"]{min-height:165px;height:175
 endingStyle.textContent+='#tiles [data-tile="ending"]{display:grid;grid-template-columns:auto 1fr;align-content:start;column-gap:14px}#tiles [data-tile="ending"] h2{grid-column:1;grid-row:1;align-self:center;margin:0}#tiles [data-tile="ending"] .format-bar{grid-column:2;grid-row:1;align-self:center;margin:0}#tiles [data-tile="ending"] .rich-editor{grid-column:1/-1;grid-row:2}#tiles [data-tile="ending"] .move-handle,#tiles [data-tile="ending"] .resize-handle{grid-column:1/-1}';
 endingStyle.textContent+="#tiles [data-tile=\"goals\"],#tiles [data-tile=\"activities\"]{display:grid;grid-template-columns:auto minmax(0,1fr);align-content:start;column-gap:14px}#tiles [data-tile=\"goals\"] h2,#tiles [data-tile=\"activities\"] h2{grid-column:1;grid-row:1;align-self:center;margin:0}#tiles [data-tile=\"goals\"] .format-bar,#tiles [data-tile=\"activities\"] .format-bar{grid-column:2;grid-row:1;align-self:center;margin:0;min-width:0}#tiles [data-tile=\"goals\"] .rich-editor,#tiles [data-tile=\"activities\"] .rich-editor{grid-column:1/-1;grid-row:2}#tiles [data-tile=\"goals\"] .move-handle,#tiles [data-tile=\"activities\"] .move-handle,#tiles [data-tile=\"goals\"] .resize-handle,#tiles [data-tile=\"activities\"] .resize-handle{grid-column:1/-1}";
 document.head.append(endingStyle);
-try{const saved=JSON.parse(localStorage.getItem(key)||"{}");setEditor("goals",saved.goalsHtml,saved.goals);setEditor("instructions",saved.instructionsHtml,saved.instructions);setEditor("ending",saved.endingHtml,saved.ending);if(saved.light)chooseLight(saved.light);}catch{}
+const boardTitle=$("boardName");
+boardTitle.addEventListener("input",persist);
+try{const saved=JSON.parse(localStorage.getItem(key)||"{}");boardTitle.value=typeof saved.boardTitle==="string"?saved.boardTitle:"";setEditor("goals",saved.goalsHtml,saved.goals);setEditor("instructions",saved.instructionsHtml,saved.instructions);setEditor("ending",saved.endingHtml,saved.ending);if(saved.light)chooseLight(saved.light);}catch{}
 for(const id of ["goals","instructions","ending"]){$(id).addEventListener("input",persist);$(id).addEventListener("paste",e=>{e.preventDefault();document.execCommand("insertText",false,e.clipboardData.getData("text/plain"));});}
 function chooseLight(value){document.querySelectorAll(".light").forEach(b=>b.classList.toggle("active",b.dataset.light===value));$("lightLabel").textContent=({red:"Röd – tyst arbete",yellow:"Gul – låg samtalsnivå",green:"Grön – samarbete"})[value]||"";}
 document.querySelectorAll(".light").forEach(b=>b.onclick=()=>{chooseLight(b.dataset.light);persist();});
@@ -118,41 +120,22 @@ $("reset").onclick=()=>{if(!confirm("Nollställ anteckningar, timer och arbetsro
 display();
 
 let cloudClient=null,cloudUser=null,openedBoardId=null;
+let boardSchedule={};
 function boardStatus(s){$("boardStatus").textContent=s;}
 const titledTiles=document.querySelectorAll("#tiles [data-tile], #floatingMetronome");
 function getTileTitles(){const titles={};titledTiles.forEach(tile=>{titles[tile.dataset.tile]=tile.querySelector("h2")?.textContent||"";});return titles;}
 function restoreTileTitles(titles){titledTiles.forEach(tile=>{const title=tile.querySelector("h2");if(title)title.textContent=typeof titles?.[tile.dataset.tile]==="string"&&titles[tile.dataset.tile].trim()?titles[tile.dataset.tile].trim():defaultTileTitles[tile.dataset.tile];});}
 const defaultTileTitles={};titledTiles.forEach(tile=>{defaultTileTitles[tile.dataset.tile]=tile.querySelector("h2")?.textContent||"";const button=document.createElement("button");button.type="button";button.className="rename-tile";button.textContent="Byt rubrik";button.title="Ändra namnet på denna ruta";button.addEventListener("click",()=>{const heading=tile.querySelector("h2");const next=prompt("Nytt namn på rutan:",heading.textContent);if(next===null)return;const name=next.trim().slice(0,70);if(name)heading.textContent=name;});tile.querySelector("h2")?.after(button);});
-function boardSnapshot(){return {tileTitles:getTileTitles(),grade:$("boardGrade").value,day:$("boardDay").value,lessonTime:$("boardTime").value,background:$("background").value,goals:$("goals").innerText,instructions:$("instructions").innerText,goalsHtml:$("goals").innerHTML,instructionsHtml:$("instructions").innerHTML,ending:$("ending").innerText,endingHtml:$("ending").innerHTML,light:document.querySelector(".light.active")?.dataset.light||"green",minutes:Number($("minutes").value)||10,remaining,timerDuration,bpm:Number($("bpm").value)||80,tilePositions:getTilePositions(),visibleExtras:getVisibleExtras()};}
-function restoreBoard(data){restoreTileTitles(data.tileTitles);$("boardGrade").value=String(data.grade||$("boardGrade").value);if(data.day)$("boardDay").value=data.day;if(data.lessonTime)$("boardTime").value=data.lessonTime;stopTimer();stopMetro();setBackground(data.background||"blue");setEditor("goals",data.goalsHtml,data.goals);setEditor("instructions",data.instructionsHtml,data.instructions);setEditor("ending",data.endingHtml,data.ending);chooseLight(["red","yellow","green"].includes(data.light)?data.light:"green");$("minutes").value=Math.max(1,Math.min(180,Number(data.minutes)||10));remaining=Math.max(0,Math.min(10800,Number.isFinite(Number(data.remaining))?Number(data.remaining):600));timerDuration=Math.max(remaining,Math.round(clamp(Number(data.timerDuration)||Number($("minutes").value)*60,60,10800)));$("bpm").value=Math.max(40,Math.min(220,Number(data.bpm)||80));display();persist();applyTilePositions(data.tilePositions||{});persistPositions();setVisibleExtras(Array.isArray(data.visibleExtras)?data.visibleExtras:[]);resizeTextAreas();}
-async function listBoards(){const {data,error}=await cloudClient.from("classroom_boards").select("id,title,content,updated_at").eq("owner_id",cloudUser.id).order("updated_at",{ascending:false});if(error)throw error;const root=$("savedBoards");root.replaceChildren();const filtered=data||[];if(!filtered.length)root.textContent="Du har inga sparade tavlor ännu.";for(const item of filtered){const open=document.createElement("button");open.textContent="Öppna: "+item.title+" ("+[item.content?.day,item.content?.grade?"åk "+item.content.grade:"",item.content?.lessonTime].filter(Boolean).join(", ")+")";open.onclick=()=>{openedBoardId=item.id;$("boardName").value=item.title;restoreBoard(item.content||{});$("updateBoard").hidden=false;boardStatus("Tavlan öppnad. Välj Uppdatera öppnad tavla för att ändra originalet eller Spara som ny tavla för en kopia.");};const remove=document.createElement("button");remove.className="secondary";remove.textContent="Ta bort";remove.onclick=async()=>{if(!confirm("Ta bort den sparade klassrumstavlan?"))return;const {error}=await cloudClient.from("classroom_boards").delete().eq("id",item.id).eq("owner_id",cloudUser.id);if(error){boardStatus(error.message);return;}if(openedBoardId===item.id){openedBoardId=null;$("updateBoard").hidden=true;}await listBoards();boardStatus("Tavlan togs bort.");};root.append(open,remove);}}
-// PDF via webbläsarens utskriftsdialog; välj "Spara som PDF".
-const pdfButton=$("exportPdf");
-pdfButton.addEventListener("click",()=>{
- const title=$("boardName").value.trim()||"Klassrumstavla";
- const grade="Åk "+$("boardGrade").value;
- const day=$("boardDay").value;
- const time=$("boardTime").value.trim();
- const oldTitle=document.title;
- document.title=(title+" - "+grade+" - "+day).replace(/[\\/:*?"<>|]/g,"-");
- let heading=document.getElementById("pdfPrintHeading");
- if(!heading){heading=document.createElement("div");heading.id="pdfPrintHeading";heading.style.cssText="display:none";$("tiles").before(heading);}
- heading.textContent=[title,grade,day,time].filter(Boolean).join(" · ");
- const style=document.createElement("style");
- style.id="pdfPrintHeadingStyle";
- style.textContent="@media print{#pdfPrintHeading{display:block!important;font-size:14pt;font-weight:700;margin:0 0 12px}.toolbar h1{display:none!important}}";
- document.head.append(style);
- const cleanup=()=>{document.title=oldTitle;style.remove();heading.remove();window.removeEventListener("afterprint",cleanup);};
- window.addEventListener("afterprint",cleanup);
- window.print();
-});
+function boardSnapshot(){return {tileTitles:getTileTitles(),...boardSchedule,background:$("background").value,goals:$("goals").innerText,instructions:$("instructions").innerText,goalsHtml:$("goals").innerHTML,instructionsHtml:$("instructions").innerHTML,ending:$("ending").innerText,endingHtml:$("ending").innerHTML,light:document.querySelector(".light.active")?.dataset.light||"green",minutes:Number($("minutes").value)||10,remaining,timerDuration,bpm:Number($("bpm").value)||80,tilePositions:getTilePositions(),visibleExtras:getVisibleExtras()};}
+function restoreBoard(data){restoreTileTitles(data.tileTitles);boardSchedule={grade:data.grade,day:data.day,lessonTime:data.lessonTime};stopTimer();stopMetro();setBackground(data.background||"blue");setEditor("goals",data.goalsHtml,data.goals);setEditor("instructions",data.instructionsHtml,data.instructions);setEditor("ending",data.endingHtml,data.ending);chooseLight(["red","yellow","green"].includes(data.light)?data.light:"green");$("minutes").value=Math.max(1,Math.min(180,Number(data.minutes)||10));remaining=Math.max(0,Math.min(10800,Number.isFinite(Number(data.remaining))?Number(data.remaining):600));timerDuration=Math.max(remaining,Math.round(clamp(Number(data.timerDuration)||Number($("minutes").value)*60,60,10800)));$("bpm").value=Math.max(40,Math.min(220,Number(data.bpm)||80));display();persist();applyTilePositions(data.tilePositions||{});persistPositions();setVisibleExtras(Array.isArray(data.visibleExtras)?data.visibleExtras:[]);resizeTextAreas();}
+async function listBoards(){const {data,error}=await cloudClient.from("classroom_boards").select("id,title,content,updated_at").eq("owner_id",cloudUser.id).order("updated_at",{ascending:false});if(error)throw error;const root=$("savedBoards");root.replaceChildren();const filtered=data||[];if(!filtered.length)root.textContent="Du har inga sparade tavlor ännu.";for(const item of filtered){const open=document.createElement("button");open.textContent="Öppna: "+item.title+" ("+[item.content?.day,item.content?.grade?"åk "+item.content.grade:"",item.content?.lessonTime].filter(Boolean).join(", ")+")";open.onclick=()=>{openedBoardId=item.id;boardTitle.value=item.title;restoreBoard(item.content||{});$("updateBoard").hidden=false;boardStatus("Tavlan öppnad. Välj Uppdatera öppnad tavla för att ändra originalet eller Spara som ny tavla för en kopia.");};const remove=document.createElement("button");remove.className="secondary";remove.textContent="Ta bort";remove.onclick=async()=>{if(!confirm("Ta bort den sparade klassrumstavlan?"))return;const {error}=await cloudClient.from("classroom_boards").delete().eq("id",item.id).eq("owner_id",cloudUser.id);if(error){boardStatus(error.message);return;}if(openedBoardId===item.id){openedBoardId=null;$("updateBoard").hidden=true;}await listBoards();boardStatus("Tavlan togs bort.");};root.append(open,remove);}}
 async function saveBoardCopy(updateExisting){
  if(!cloudUser){boardStatus("Logga in för att spara.");return;}
  if(updateExisting&&!openedBoardId){boardStatus("Öppna först en sparad tavla för att uppdatera den.");return;}
  const btn=$(updateExisting?"updateBoard":"saveBoard");
  btn.disabled=true;
  try{
-  const row={owner_id:cloudUser.id,title:$("boardName").value.trim()||"Min klassrumstavla",content:boardSnapshot()};
+  const row={owner_id:cloudUser.id,title:boardTitle.value.trim()||"Min klassrumstavla",content:boardSnapshot()};
   const query=updateExisting
    ?cloudClient.from("classroom_boards").update(row).eq("id",openedBoardId).eq("owner_id",cloudUser.id).select("id").single()
    :cloudClient.from("classroom_boards").insert(row).select("id").single();
@@ -167,47 +150,14 @@ async function saveBoardCopy(updateExisting){
 }
 $("saveBoard").onclick=()=>saveBoardCopy(false);
 $("updateBoard").onclick=()=>saveBoardCopy(true);
-function updateBoardName(){const now=new Date();const date=String(now.getFullYear()).slice(-2)+String(now.getMonth()+1).padStart(2,"0")+String(now.getDate()).padStart(2,"0");$("boardName").value="ÅK"+$("boardGrade").value+" "+$("boardDay").value.toLowerCase()+" "+date;}
-function suggestLessonTime(){
- const day=$("boardDay").value,grade=$("boardGrade").value;
- const times={
-  "Fredag|8":"14:20–15:10",
-  "Torsdag|4":"09:15–09:55",
-  "Torsdag|6":"10:35–11:15",
-  "Torsdag|7":"11:40–12:30"
- };
- const suggested=times[day+"|"+grade];
- if(suggested)$("boardTime").value=suggested;
- else if(day==="Fredag"&&grade==="5")$("boardTime").value="09:40–10:20";
- else $("boardTime").value="";
-}
-for(const id of ["boardGrade","boardDay","boardTime"])$(id).addEventListener("change",()=>{if(id!=="boardTime")suggestLessonTime();if(id!=="boardTime")updateBoardName();openedBoardId=null;$("updateBoard").hidden=true;if(cloudClient&&cloudUser)listBoards().catch(e=>boardStatus("Kunde inte visa tavlor: "+e.message));});
-suggestLessonTime();
-function detectScheduledLesson(){
- const now=new Date();
- const weekdays=["Söndag","Måndag","Tisdag","Onsdag","Torsdag","Fredag","Lördag"];
- const day=weekdays[now.getDay()];
- const schedules={
-  "Måndag":[["10:45","11:30","3"],["12:30","13:15","3"],["13:25","14:10","3"]],
-  "Torsdag":[["09:15","09:55","4"],["10:35","11:15","6"],["11:40","12:30","7"],["13:20","14:10","7"]],
-  "Fredag":[["09:40","10:20","5"],["10:30","11:10","5"],["11:20","12:00","5"],["14:20","15:10","8"]]
- };
- const slots=schedules[day]||[];
- if(!slots.length)return;
- const current=now.getHours()*60+now.getMinutes();
- const mins=s=>{const [h,m]=s.split(":").map(Number);return h*60+m;};
- const active=slots.find(([start,end])=>current>=mins(start)&&current<mins(end));
- const upcoming=slots.find(([start])=>current<mins(start));
- const match=active||upcoming;
- if(!match)return;
- $("boardDay").value=day;
- $("boardGrade").value=match[2];
- $("boardTime").value=match[0]+"–"+match[1];
- boardStatus((active?"Pågående lektion":"Nästa lektion")+": "+day+", åk "+match[2]+", "+$("boardTime").value+". Välj en sparad tavla nedan.");
-}
-detectScheduledLesson();
-updateBoardName();
-$("newBoard").onclick=()=>{openedBoardId=null;$("updateBoard").hidden=true;$("boardName").value="Min klassrumstavla";updateBoardName();restoreBoard({grade:$("boardGrade").value,day:$("boardDay").value,lessonTime:$("boardTime").value,background:"blue",goals:"",instructions:"",light:"green",minutes:10,remaining:600,bpm:80});boardStatus("Ny tavla. Spara när du vill behålla den.");};
+$("newBoard").onclick=()=>{
+ openedBoardId=null;
+ $("updateBoard").hidden=true;
+ boardTitle.value="";
+ restoreBoard({background:"blue",goals:"",instructions:"",light:"green",minutes:10,remaining:600,bpm:80});
+ boardTitle.focus();
+ boardStatus("Ny tavla. Spara när du vill behålla den.");
+};
 (async()=>{try{cloudClient=await getMusikportalenSupabase();const {data:{user},error}=await cloudClient.auth.getUser();if(error||!user){location.replace("login.html");return;}const {data:profile,error:roleError}=await cloudClient.from("portal_users").select("role").eq("id",user.id).single();if(roleError||!["teacher","admin"].includes(profile?.role)){boardStatus("Du saknar lärarbehörighet. Kontakta administratören.");return;}cloudUser=user;boardStatus("Inloggad. Du kan spara klassrumstavlan.");await listBoards();}catch(e){boardStatus("Kunde inte läsa sparade tavlor: "+e.message);}})();
 
 
@@ -290,7 +240,6 @@ function setEditMode(enabled){
  $("editMode").textContent=enabled?"Klar – visa tavlan":"Redigera tavlan";
  $("editMode").setAttribute("aria-pressed",String(enabled));
  for(const id of ["goals","instructions","ending"])$(id).contentEditable="true";
- $("boardName").readOnly=!enabled;
 }
 $("editMode").addEventListener("click",()=>setEditMode(!document.body.classList.contains("editing")));
 setEditMode(false);
