@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Klassmötet · Demonstration</title>
+<style>
+:root{color-scheme:light;--ink:#172a2a;--muted:#4e6460;--green:#164b41;--line:#d6e1d9;--paper:#f0f4ee;--white:#fff;--amber:#f9eccb;font:16px/1.5 system-ui,sans-serif}
+*,*::before,*::after{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--paper)}[hidden]{display:none!important}
+button,input,select{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #49898a;outline-offset:3px}
+.top{background:#113b34;color:white}.top-inner{max-width:1450px;margin:auto;padding:17px clamp(16px,4vw,48px);display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.brand{font-weight:770;letter-spacing:.015em}.brand small{display:inline-block;font-size:.81rem;font-weight:600;margin-inline-start:13px;color:#ddf0e2}
+.top-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.top-actions a{color:white;text-underline-offset:3px}.top button{color:white;background:transparent;border:1px solid #87afa2}.shell{max-width:1450px;margin:auto;display:grid;grid-template-columns:220px minmax(0,1fr);gap:clamp(16px,3vw,45px);padding:30px clamp(16px,4vw,48px) 50px}
+.sidebar h2{margin:10px 0 12px;font-size:.8rem;text-transform:uppercase;letter-spacing:.11em;color:var(--muted)}
+nav{display:grid;gap:4px}nav button{background:transparent;border:1px solid transparent;text-align:left;width:100%;font-weight:610;color:var(--muted);padding:10px 12px}nav button[aria-current="page"]{color:var(--green);border-color:#b9d1c5;background:#e2eee6}
+nav button:hover{background:#e2eee6}.hero{padding:24px 26px;background:#dfece2;border:1px solid #c8dcd0;border-radius:20px;display:flex;align-items:flex-end;justify-content:space-between;gap:18px;flex-wrap:wrap}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(2rem,4vw,3.8rem);line-height:1.04;letter-spacing:-.052em}h2{font-size:1.48rem;line-height:1.2;letter-spacing:-.025em}h3{font-size:1rem}
+.hero p,.description{margin-top:7px;color:var(--muted)}.filters{display:flex;gap:10px;flex-wrap:wrap}label{display:grid;gap:4px;font-weight:670;font-size:.88rem}
+input,select{min-width:0;color:var(--ink);border:1px solid #aebfb5;border-radius:8px;background:white;padding:8px 10px}
+button{color:var(--green);font-weight:700;border-radius:8px;border:1px solid #b1c6b9;padding:7px 12px;background:white}.primary{color:white;background:var(--green);border-color:var(--green)}button:hover{filter:brightness(.94)}
+.card{background:var(--white);border:1px solid var(--line);border-radius:16px;padding:22px;margin-top:18px}
+.card-head{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px}.card-head p{margin-top:5px;color:var(--muted)}
+.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:17px 0}.metric{border:1px solid var(--line);border-radius:10px;background:#f8faf6;padding:14px;line-height:1.25;color:var(--muted)}.metric strong{display:block;color:var(--green);font-size:1.9rem;margin-bottom:4px}
+.guide{background:#e8f4eb}.guide ol{margin:12px 0 0;padding-left:22px}.guide li+li{margin-top:7px}
+.scroll{overflow:auto}table{width:100%;border-collapse:collapse;min-width:475px;text-align:left}th,td{padding:11px 9px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:.85rem;color:var(--muted);font-weight:720}tbody tr:last-child td{border-bottom:0}td button{font-size:.875rem}
+.pill{display:inline-block;white-space:nowrap;border-radius:6px;padding:3px 7px;background:#e2f0e6;color:#184d3a;font-size:.85rem;font-weight:720}.level-1,.level-2{background:var(--amber);color:#674918}.level-4{background:#dcebed;color:#214e56}.quiet{color:var(--muted)}.legend{font-size:.88rem;color:var(--muted);margin:14px 0 0}
+.actions-form{display:grid;grid-template-columns:2fr 1fr 1fr auto;align-items:end;gap:10px;margin:12px 0 18px}.actions-list{list-style:none;padding:0;margin:0}.actions-list li{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:12px 0;border-top:1px solid var(--line)}.done{color:#204e42}.actions-list small{display:block;color:var(--muted);font-size:.86rem}
+dialog{max-width:min(550px,calc(100% - 24px));width:100%;border:1px solid var(--line);border-radius:16px;padding:22px;color:var(--ink)}dialog::backdrop{background:#102e2955}dialog dl{display:grid;gap:9px}dialog dt{font-weight:740}dialog dd{margin:0 0 8px}
+@media(max-width:850px){.shell{grid-template-columns:1fr;padding-top:10px;gap:10px}.sidebar h2{margin-bottom:5px}nav{display:flex;overflow:auto;padding:3px}nav button{width:auto;white-space:nowrap}.actions-form{grid-template-columns:1fr 1fr}.actions-form label:first-child{grid-column:span 2}}
+@media(max-width:520px){.card,.hero{padding:15px}.metrics{grid-template-columns:1fr}.metric strong{display:inline-block;font-size:1.3rem;margin-right:6px}.hero p{margin-bottom:5px}.actions-form{grid-template-columns:1fr}.actions-form label:first-child{grid-column:auto}}
+</style>
+</head>
+<body>
+<header class="top"><div class="top-inner"><div class="brand">Lärarverktyget <small>Demo med fiktiva elever</small></div><div class="top-actions"><a href="arbetsyta.html">Min arbetsyta</a><button id="guide-toggle" type="button" aria-controls="guide" aria-expanded="false">Visa presentationsguide</button></div></div></header>
+<div class="shell">
+<aside class="sidebar"><h2>Mötets delar</h2><nav id="navigation" aria-label="Mötets delar"></nav></aside>
+<main>
+ <div class="hero"><div><h1>Klassmötet</h1><p>Underlag för arbetslagets elevuppföljning. Använd bara fiktiva uppgifter i demon.</p></div>
+  <div class="filters"><label>Klass<select id="class-select"><option>F demo</option><option selected>4 demo</option><option>9 demo</option></select></label>
+  <label>Mötesdatum<input type="date" id="meeting-date" value="2026-12-01" required></label></div>
+ </div>
+ <section class="card guide" id="guide" hidden aria-labelledby="guide-title">
+  <h2 id="guide-title">Så kan du presentera Klassmötet</h2>
+  <ol>
+   <li>Visa <button type="button" data-go="overview">Översikten</button> för 4 demo och välj mötesdatum.</li>
+   <li>Öppna <button type="button" data-go="learning">Kunskaper</button> och växla mellan musik, matematik och svenska. Prova att ändra en nivå för november.</li>
+   <li>Gå till <button type="button" data-go="attendance">Frånvaro</button> och jämför oktober med november i elevvyn.</li>
+   <li>Registrera ett beslut under <button type="button" data-go="actions">Beslut och uppföljning</button>, ange ansvarig och ett uppföljningsdatum.</li>
+  </ol>
+ </section>
+ <section class="card" id="content" aria-labelledby="section-title"></section>
+ <p id="status" role="status" class="quiet" style="margin-top:12px"></p>
+</main>
+</div>
+<dialog id="student-dialog" aria-labelledby="student-title"><h2 id="student-title"></h2><dl id="student-detail"></dl><form method="dialog"><button>Stäng</button></form></dialog>
+<script>
+"use strict";
+const views = [
+ ["overview", "Översikt"], ["learning", "Kunskaper"], ["attendance", "Frånvaro"],
+ ["support", "Stöd och språk"], ["incidents", "Händelser"], ["leave", "Ledighet"],
+ ["actions", "Beslut och uppföljning"]
+];
+const subjects = ["Musik", "Matematik", "Svenska"];
+const levels = ["", "Uppfyller ännu inte", "På god väg", "Når kriterierna", "Går längre än kriterierna"];
+const classes = {
+ "F demo": {mentor:"Mentor F", names:["Ellie Strand","Loui Berg","Mira Ek","Nils Dal"]},
+ "4 demo": {mentor:"Mentor 4", names:["Alva Björk","Sam Lind","Noor Sjö","Eli Holm"]},
+ "9 demo": {mentor:"Mentor 9", names:["Alex Vinge","Juni Löv","Amir Vik","Vera Lund"]}
+};
+const ratings = [
+ [[2,3],[3,3],[3,4]], [[1,2],[2,2],[3,3]],
+ [[3,4],[4,4],[3,3]], [[3,3],[3,4],[2,3]]
+];
+const attendance = [[3,2],[6,12],[0,2],[4,4]];
+for (const group of Object.values(classes)) {
+ group.students = group.names.map((name,index) => ({
+  name,
+  grades: Object.fromEntries(subjects.map((subject,i)=>[subject,[...ratings[index][i]]])),
+  absence:attendance[index],
+  occurrences:[1,4,1,2][index],
+  followup:["Ingen planerad","Samtal med mentor planerat","Ingen planerad","Avstämning genomförd"][index]
+ }));
+ group.actions = {};
+}
+const get = id=>document.getElementById(id);
+const group = ()=>classes[get("class-select").value];
+const date = ()=>get("meeting-date").value;
+const content = get("content");
+const status = get("status");
+let current = "overview";
+let subject = "Musik";
+
+function create(tag, text, attributes = {}) {
+ const node = document.createElement(tag);
+ if (text !== null) node.textContent = text;
+ for (const [name,value] of Object.entries(attributes)) node.setAttribute(name,value);
+ return node;
+}
+function button(label, handler, className = "") {
+ const node = create("button",label,{type:"button",class:className});
+ node.addEventListener("click",handler);
+ return node;
+}
+function table(headers, rows) {
+ const wrap = create("div",null,{class:"scroll"});
+ const result = create("table",null);
+ const head = result.createTHead().insertRow();
+ for (const title of headers) head.append(create("th",title,{scope:"col"}));
+ const body = result.createTBody();
+ for (const values of rows) {
+  const row = body.insertRow();
+  for (const value of values) {
+   const cell = row.insertCell();
+   if (typeof value === "string") cell.textContent = value;
+   else cell.append(value);
+  }
+ }
+ wrap.append(result);
+ return wrap;
+}
+function detail(student) {
+ get("student-title").textContent = student.name;
+ const list = get("student-detail");
+ list.replaceChildren();
+ const summaries = [
+  ["Kunskapsuppföljning i november",subjects.map(s=>s+" "+student.grades[s][1]).join(" · ")],
+  ["Frånvaro",student.absence[0]+" % i oktober · "+student.absence[1]+" % i november"],
+  ["Uppföljning",student.followup]
+ ];
+ for (const [title,value] of summaries) list.append(create("dt",title),create("dd",value));
+ get("student-dialog").showModal();
+}
+function studentButton(student) {
+ return button(student.name,()=>detail(student));
+}
+function actions() {
+ if (!date()) return [];
+ const meetings = group().actions;
+ return meetings[date()] ??= date() === "2026-12-01" ? [
+  {text:"Följ upp frånvaron vid nästa mentorssamtal",owner:group().mentor,due:"2026-12-08",done:false}
+ ] : [];
+}
+function overview() {
+ const metrics = create("div",null,{class:"metrics"});
+ const summaries = [
+  [group().students.length,"Fiktiva elever"],
+  [group().students.filter(s=>s.grades[subject][1] <= 2).length,"På nivå 1 eller 2 i "+subject.toLowerCase()],
+  [actions().filter(action=>!action.done).length,"Beslut att följa upp"]
+ ];
+ for (const [number,label] of summaries) {
+  const metric = create("div",null,{class:"metric"});
+  metric.append(create("strong",String(number)),document.createTextNode(label));
+  metrics.append(metric);
+ }
+ content.append(create("p",group().mentor,{class:"quiet"}),metrics,
+  table(["Elev","Frånvaro i november","Uppföljning"],group().students.map(s=>[studentButton(s),s.absence[1]+" %",s.followup])));
+}
+function learning() {
+ const label = create("label","Ämne");
+ const select = create("select",null,{"aria-label":"Ämne"});
+ for (const name of subjects) select.add(new Option(name,name));
+ select.value = subject;
+ select.addEventListener("change",()=>{subject=select.value;render();content.querySelector("select").focus()});
+ label.append(select);
+ content.querySelector(".card-head").append(label);
+ const rows = group().students.map(student=>{
+  const [oct,nov] = student.grades[subject];
+  const edit = create("select",null,{"aria-label":"November, "+student.name});
+  for (let level=1;level<levels.length;level++) edit.add(new Option(level+" · "+levels[level],String(level)));
+  edit.value = String(nov);
+  edit.className = "level-"+nov;
+  edit.addEventListener("change",()=>{
+   student.grades[subject][1] = Number(edit.value);
+   edit.className = "level-"+edit.value;
+   status.textContent = "Nivån ändrades i demonstrationen.";
+  });
+  return [studentButton(student),create("span",oct+" · "+levels[oct],{class:"pill level-"+oct}),edit];
+ });
+ content.append(table(["Elev","Oktober","November"],rows),
+  create("p","Skalan går från 1 (uppfyller ännu inte) till 4 (går längre än kriterierna).",{class:"legend"}));
+}
+function attendanceView() {
+ content.append(table(["Elev","Oktober","November","Tillfällen i november","Uppföljning"],
+  group().students.map(s=>[studentButton(s),s.absence[0]+" %",s.absence[1]+" %",String(s.occurrences),s.followup])));
+}
+function support() {
+ const students=group().students;
+ content.append(table(["Elev","Typ av stöd","Planerad uppföljning"],[
+  [studentButton(students[1]),"Enskilt stöd","Arbetslaget följer upp upplägget nästa möte"],
+  [studentButton(students[2]),"Modersmål och studiehandledning","Stäm av språkstödet med undervisande lärare"],
+  [studentButton(students[3]),"Anpassad studiegång","Mentor följer upp schemat"]
+ ]));
+}
+function incidents() {
+ content.append(table(["Datum","Elev","Händelse / åtgärd","Uppföljning"],[
+  ["2026-11-18",studentButton(group().students[1]),"Utvisning ur undervisningslokalen","Mentor följer upp i samtal"]
+ ]));
+}
+function leave() {
+ content.append(table(["Elev","Datum","Godkänd ledighet"],[
+  [studentButton(group().students[3]),"2026-11-20","1 dag"]
+ ]));
+}
+function actionsView() {
+ if (!date()) {
+  content.append(create("p","Välj mötesdatum för att lägga till ett beslut."));
+  return;
+ }
+ const list = create("ul",null,{class:"actions-list"});
+ const form = create("form",null,{class:"actions-form"});
+ function field(title,id,type,placeholder) {
+  const label=create("label",title,{for:id});
+  const input=create("input",null,{id,type,required:"",maxlength:"140",placeholder});
+  label.append(input);
+  form.append(label);
+  return input;
+ }
+ const description = field("Beslut","new-decision","text","Vad ska göras?");
+ const owner = field("Ansvarig","new-owner","text","Till exempel Mentor 4");
+ const due = field("Följ upp den","new-due","date","");
+ form.append(create("button","Lägg till",{type:"submit",class:"primary"}));
+ form.addEventListener("submit",event=>{
+  event.preventDefault();
+  if (!description.value.trim() || !owner.value.trim()) {
+   status.textContent="Fyll i beslut och ansvarig.";
+   return;
+  }
+  actions().push({text:description.value.trim(),owner:owner.value.trim(),due:due.value,done:false});
+  form.reset();
+  drawList();
+  description.focus();
+  status.textContent="Beslutet lades till för det här mötet.";
+ });
+ function drawList() {
+  list.replaceChildren();
+  if (!actions().length) list.append(create("li","Inga beslut för det här mötesdatumet."));
+  for (const action of actions()) {
+   const row = create("li",null);
+   const detail = create("div",null);
+   detail.append(create("strong",action.text),create("small",action.owner+" · "+action.due));
+   const control = button(action.done?"Öppna igen":"Markera klart",()=>{
+    action.done=!action.done;
+    updateControl();
+    status.textContent = action.done ? "Beslutet markerades som klart." : "Beslutet öppnades för uppföljning.";
+   });
+   const label = create("small","");
+   function updateControl() {
+    label.textContent = action.done ? "Klart" : "Att följa upp";
+    label.className = action.done ? "done" : "";
+    control.textContent=action.done?"Öppna igen":"Markera klart";
+   }
+   updateControl();
+   detail.append(label);
+   row.append(detail,control);
+   list.append(row);
+  }
+ }
+ drawList();
+ content.append(form,list,create("p","Demons ändringar finns kvar tills sidan laddas om.",{class:"legend"}));
+}
+const renderers = {overview,learning,attendance:attendanceView,support,incidents,leave,actions:actionsView};
+const descriptions = {
+ overview:"Välj en elev för att se en kort sammanställning.",
+ learning:"Jämför två exempelperioder. Prova att ändra bedömningen för november.",
+ attendance:"Jämför två månader och se vilka uppföljningar som är planerade.",
+ support:"Exempel på hur stödinsatser kan följas upp.",
+ incidents:"Exempel från klassmasterns delar om händelser och disciplinära åtgärder.",
+ leave:"Exempel på beviljad ledighet.",
+ actions:"Registrera vad ni kom överens om och när det ska följas upp."
+};
+function render() {
+ for (const navButton of get("navigation").querySelectorAll("button")) {
+  if (navButton.dataset.view === current) navButton.setAttribute("aria-current","page");
+  else navButton.removeAttribute("aria-current");
+ }
+ const heading = create("div",null,{class:"card-head"});
+ const text = create("div",null);
+ text.append(create("h2",views.find(([key])=>key===current)[1],{id:"section-title",tabindex:"-1"}),create("p",descriptions[current]));
+ heading.append(text);
+ content.replaceChildren(heading);
+ renderers[current]();
+}
+function navigate(key) {
+ current=key;
+ status.textContent="";
+ render();
+ get("section-title").focus();
+}
+for (const [key,label] of views) {
+ const item=button(label,()=>navigate(key));
+ item.dataset.view=key;
+ get("navigation").append(item);
+}
+get("guide").addEventListener("click",event=>{
+ const target=event.target.closest("[data-go]");
+ if (target) navigate(target.dataset.go);
+});
+get("guide-toggle").addEventListener("click",()=>{
+ const guide = get("guide");
+ guide.hidden=!guide.hidden;
+ get("guide-toggle").setAttribute("aria-expanded",String(!guide.hidden));
+ get("guide-toggle").textContent=guide.hidden?"Visa presentationsguide":"Dölj presentationsguide";
+});
+for (const id of ["class-select","meeting-date"]) get(id).addEventListener("change",()=>{
+ status.textContent="";
+ render();
+});
+render();
+</script>
+</body>
+</html>
