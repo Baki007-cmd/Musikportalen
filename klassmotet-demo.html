@@ -24,6 +24,17 @@ button{color:var(--green);font-weight:700;border-radius:8px;border:1px solid #b1
 .guide{background:#e8f4eb}.guide ol{margin:12px 0 0;padding-left:22px}.guide li+li{margin-top:7px}
 .scroll{overflow:auto}table{width:100%;border-collapse:collapse;min-width:475px;text-align:left}th,td{padding:11px 9px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:.85rem;color:var(--muted);font-weight:720}tbody tr:last-child td{border-bottom:0}td button{font-size:.875rem}
 .learning-controls{display:flex;flex-wrap:wrap;gap:12px;margin:12px 0}.learning-controls select{max-width:100%}.mentor-grid th:first-child,.mentor-grid td:first-child{position:sticky;left:0;background:var(--white)}.mentor-grid th{min-width:100px}.mentor-grid th:first-child{min-width:125px}
+.record-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:12px;margin:12px 0}
+.record-form fieldset{margin:0;padding:12px;border:1px solid var(--line);border-radius:8px;min-width:0}
+.record-form legend{font-weight:720;padding:0 6px}
+.record-fields,.record-fields label{min-width:0}.record-fields{display:grid;gap:12px}
+.record-fields textarea{resize:vertical;min-height:72px;font:inherit;color:var(--ink);border:1px solid #aebfb5;border-radius:8px;padding:8px 10px}
+.record-fields :disabled{opacity:1;color:#405552;background:#f1f5f0}
+.record-form>button{grid-column:1/-1;justify-self:start}
+.attendance-table input,.attendance-table select{width:100%;min-width:100px}
+.attendance-table{min-width:810px}.attendance-table input[type=text]{min-width:230px}
+.attendance-form>button,.leave-form>button{margin-top:12px}.leave-table{min-width:630px}.leave-table th:nth-child(n+3),.leave-table td:nth-child(n+3){text-align:center;vertical-align:middle}.leave-table input{width:17px;height:17px;accent-color:var(--green)}.reference{margin:12px 0}.reference summary{cursor:pointer;font-weight:650}
+.reference ol{margin:8px 0;padding-left:28px}
 .pill{display:inline-block;white-space:nowrap;border-radius:6px;padding:3px 7px;background:#e2f0e6;color:#184d3a;font-size:.85rem;font-weight:720}.level-1,.level-2{background:var(--amber);color:#674918}.level-4{background:#dcebed;color:#214e56}.quiet{color:var(--muted)}.legend{font-size:.88rem;color:var(--muted);margin:14px 0 0}
 .actions-form{display:grid;grid-template-columns:2fr 1fr 1fr auto;align-items:end;gap:10px;margin:12px 0 18px}.actions-list{list-style:none;padding:0;margin:0}.actions-list li{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:12px 0;border-top:1px solid var(--line)}.done{color:#204e42}.actions-list small{display:block;color:var(--muted);font-size:.86rem}
 dialog{max-width:min(550px,calc(100% - 24px));width:100%;border:1px solid var(--line);border-radius:16px;padding:22px;color:var(--ink)}dialog::backdrop{background:#102e2955}dialog dl{display:grid;gap:9px}dialog dt{font-weight:740}dialog dd{margin:0 0 8px}
@@ -45,7 +56,11 @@ dialog{max-width:min(550px,calc(100% - 24px));width:100%;border:1px solid var(--
   <ol>
    <li>Visa <button type="button" data-go="overview">Översikten</button> för 4 demo och välj mötesdatum.</li>
    <li>Öppna <button type="button" data-go="learning">Generell kunskapsuppföljning</button>. Välj Ämneslärare · Musik och fyll i en nivå för november. Växla till Mentor för att visa sammanställningen.</li>
-   <li>Gå till <button type="button" data-go="attendance">Frånvaro</button> och jämför oktober med november i elevvyn.</li>
+   <li>Gå till <button type="button" data-go="attendance">Frånvaro HT-26</button> och jämför oktober med november. Visa <button type="button" data-go="springAttendance">Frånvaro VT-27</button> för att se vårterminen.</li>
+   <li>Öppna <button type="button" data-go="incidents">Utvisning</button> och växla mellan undervisande lärare, mottagare och mentor.</li>
+   <li>Öppna <button type="button" data-go="discipline">Disciplinära åtgärder</button> och växla mellan lärarens, mentorns och rektorns delar.</li>
+   <li>Öppna <button type="button" data-go="study">Modersmål och studiehandledning</button> och visa de tre uppföljningsfälten.</li>
+   <li>Markera godkända dagar i <button type="button" data-go="leave">Ledighet</button>.</li>
    <li>Registrera ett beslut under <button type="button" data-go="actions">Beslut och uppföljning</button>, ange ansvarig och ett uppföljningsdatum.</li>
   </ol>
  </section>
@@ -57,8 +72,8 @@ dialog{max-width:min(550px,calc(100% - 24px));width:100%;border:1px solid var(--
 <script>
 "use strict";
 const views = [
- ["overview", "Översikt"], ["learning", "Generell kunskapsuppföljning"], ["attendance", "Frånvaro"],
- ["support", "Stöd och språk"], ["incidents", "Händelser"], ["leave", "Ledighet"],
+ ["overview", "Översikt"], ["learning", "Generell kunskapsuppföljning"], ["attendance", "Frånvaro HT-26"], ["springAttendance", "Frånvaro VT-27"],
+ ["support", "Stöd"], ["study", "Modersmål och studiehandledning"], ["incidents", "Utvisning"], ["discipline", "Disciplinära åtgärder"], ["leave", "Ledighet"],
  ["actions", "Beslut och uppföljning"]
 ];
 const exampleSubjects = ["Musik", "Matematik", "Svenska / SVA"];
@@ -78,21 +93,120 @@ const ratings = [
  [[2,3],[3,3],[3,4]], [[1,2],[2,2],[3,3]],
  [[3,4],[4,4],[3,3]], [[3,3],[3,4],[2,3]]
 ];
-const attendance = [[3,2],[6,12],[0,2],[4,4]];
+const autumnExamples = [[3,2],[6,12],[0,2],[4,4]];
+const terms = {
+ autumn:["Augusti","September","Oktober","November","December"],
+ spring:["Januari","Februari","Mars","April","Maj"]
+};
+const attendanceSteps = ["Frånvaro","Fortsatt frånvaro","Upprepad eller längre frånvaro","Ytterligare frånvaro","Omfattande frånvaro"];
+const attendanceMonths = {autumn:3,spring:0};
+const yesNo = ["Ja","Nej"];
+const incidentSections = [
+ ["Undervisande lärare",[0],[
+  ["student","Elev (fiktiv)","student"],
+  ["lesson","Lektion","text"],
+  ["teacher","Vem visade ut eleven?","text"],
+  ["reason","Orsak",["Stör undervisningen","Olämpligt uppträdande","Våld","Hot","Kränkning"]],
+  ["mentorNotified","Mentor meddelad",yesNo],
+  ["guardian","Kontakt tagen med vårdnadshavare (datum, av vem och hur: telefon eller möte)","text"],
+  ["warning","Föregående uppmaning till elev",["Ja","Nej (allvarlig händelse)"]],
+  ["description","Kort beskrivning av händelse","textarea"]
+ ]],
+ ["Mottagare",[1],[
+  ["time","Datum och klockslag","datetime-local"],
+  ["receiver","Vem mottog eleven?","text"],
+  ["minutes","Hur många minuter var eleven utvisad?","number"]
+ ]],
+ ["Mentor",[2],[
+  ["followup","Uppföljning",yesNo],
+  ["owner","Vid ja, vem ansvarar för uppföljningen?","text"]
+ ]]
+];
+const disciplineSections = [
+ ["Lärare",[0],[
+  ["date","Datum","date"], ["student","Elev (fiktiv)","student"], ["mentor","Mentor","text"],
+  ["measure","Åtgärd",[
+   "Utvisning från undervisningslokalen","Kvarsittning","Skriftlig varning","Tillfällig omplacering inom skolenheten",
+   "Tillfällig placering utanför den egna skolenheten","Nekat tillträde till skolenheten","Avstängning",
+   "Omhändertagande av föremål"
+  ]],
+  ["description","Beskrivning av händelse","textarea"], ["location","Lektion / plats","text"],
+  ["guardian","Vårdnadshavare kontaktad, hur?","text"]
+ ]],
+ ["Mentor",[1],[
+  ["teacher","Lärare / personal","text"], ["guardianDate","Datum för kontakt med vårdnadshavare","date"],
+  ["followup","Mentors uppföljning","textarea"],
+  ["documented","Incident dokumenterad enligt rutin. Lämnas till närmaste chef för diarieföring",yesNo]
+ ]],
+ ["Lärare och mentor",[0,1],[["followupDate","Datum för uppföljning","date"]]],
+ ["Rektor",[2],[["closed","Ärende avslutat",yesNo],["decision","Rektors beslut","textarea"]]]
+];
+const studySections = [
+ ["Anmälan och upplägg",[0],[
+  ["student","Elev (fiktiv)","student"],["enrolled","Anmält",yesNo],["nativeLanguage","Modersmål","text"],
+  ["languageSupport","Studiestöd / språk","text"],["tutor","Studiehandledare","text"],
+  ["supportNeed","Eleven behöver studiehandledning specifikt i","textarea"],["subject","Ämne",subjects],
+  ["weeklyMinutes","Antal minuter per vecka","number"]
+ ]],
+ ["Uppföljning",[0],[
+  ["review1","Uppföljning 1 visar","textarea"],["review2","Uppföljning 2 visar","textarea"],
+  ["review3","Uppföljning 3 visar","textarea"]
+ ]]
+];
+const recordViews = {
+ incidents:{
+  roles:["Undervisande lärare","Mottagare","Mentor"], sections:incidentSections, dateKey:"time",
+  label:"Händelse", newLabel:"Ny fiktiv händelse", showNames:true
+ },
+ discipline:{
+  roles:["Lärare","Mentor","Rektor"], sections:disciplineSections, dateKey:"date",
+  label:"Ärende", newLabel:"Nytt fiktivt ärende", showNames:false
+ },
+ study:{
+  roles:["Personal"],sections:studySections,label:"Studiehandledning",newLabel:"Lägg till fiktiv elev",
+  showNames:true,showGrade:true
+ }
+};
 for (const group of Object.values(classes)) {
  group.students = group.names.map((name,index) => ({
   name,
+  leaveDays:new Set(index === 3 ? [1] : []),
   grades: Object.fromEntries(subjects.map(subject => {
    const entries = Array(months.length).fill(null);
    const exampleIndex = exampleSubjects.indexOf(subject);
    if (exampleIndex >= 0) [entries[1], entries[2]] = ratings[index][exampleIndex];
    return [subject, entries];
   })),
-  absence:attendance[index],
-  occurrences:[1,4,1,2][index],
+  absence:{
+   autumn:[
+    {},{}, {percent:String(autumnExamples[index][0])},
+    {percent:String(autumnExamples[index][1]),count:String([1,4,1,2][index]),step:["1","3","1","2"][index],
+     note:index === 1 ? "Fiktivt telefonsamtal 24 november. Mentor följer upp." : ""},{}
+   ],
+   spring:[{percent:String([2,8,0,3][index]),count:String([1,3,0,1][index]),step:["1","2","","1"][index]}, {}, {}, {}, {}]
+  },
   followup:["Ingen planerad","Samtal med mentor planerat","Ingen planerad","Avstämning genomförd"][index]
  }));
  group.actions = {};
+ group.incidents = [{
+  student:"1",lesson:"Musik",teacher:"Musikläraren i demon",reason:"Stör undervisningen",
+  mentorNotified:"Ja",guardian:"18 november · fiktiv lärare · telefon",warning:"Ja",
+  description:"Exempel: eleven pratade under genomgången efter en uppmaning.",
+  time:"2026-11-18T10:15",receiver:"Mottagare i demon",minutes:"10",followup:"Ja",owner:group.mentor
+ }];
+ group.discipline = [{
+  date:"2026-11-18",student:"1",mentor:group.mentor,measure:"Omhändertagande av föremål",
+  description:"Fiktivt exempel. Ett föremål omhändertogs under genomgången.",
+  location:"Klassrummet",guardian:"Telefon",teacher:"Fiktiv lärare",guardianDate:"2026-11-18",
+  followup:"Mentorn stämmer av nästa skoldag.",followupDate:"2026-11-19",documented:"Ja",
+  closed:"Nej",decision:""
+ }];
+ group.study = [{
+  student:"2",enrolled:"Ja",nativeLanguage:"Arabiska",languageSupport:"Studiehandledning på arabiska",
+  tutor:"Fiktiv studiehandledare",supportNeed:"Stöd med centrala begrepp före genomgången.",
+  subject:"Matematik",weeklyMinutes:"40",review1:"Eleven använder fler begrepp i muntliga förklaringar."
+ }];
+ group.selectedRecord = {incidents:0,discipline:0,study:0};
 }
 const get = id=>document.getElementById(id);
 const group = ()=>classes[get("class-select").value];
@@ -103,6 +217,7 @@ let current = "overview";
 let subject = "Musik";
 let role = "Musik";
 let month = 2;
+const recordRole = {incidents:0,discipline:0,study:0};
 
 function create(tag, text, attributes = {}) {
  const node = document.createElement(tag);
@@ -140,7 +255,10 @@ function detail(student) {
   ["Kunskapsuppföljning i "+months[month].toLowerCase(), subjects
    .filter(name => student.grades[name][month] !== null)
    .map(name => name+" "+student.grades[name][month]).join(" · ") || "Inga nivåer ifyllda"],
-  ["Frånvaro",student.absence[0]+" % i oktober · "+student.absence[1]+" % i november"],
+  ["Frånvaro", ["Oktober","November"].map((name,index)=>{
+   const percent=student.absence.autumn[index+2].percent;
+   return name+": "+(percent ? percent+" %" : "ej ifyllt");
+  }).join(" · ")],
   ["Uppföljning",student.followup]
  ];
  for (const [title,value] of summaries) list.append(create("dt",title),create("dd",value));
@@ -169,9 +287,9 @@ function overview() {
   metrics.append(metric);
  }
  content.append(create("p",group().mentor,{class:"quiet"}),metrics,
-  table(["Elev","Frånvaro i november","Uppföljning"],group().students.map(s=>[studentButton(s),s.absence[1]+" %",s.followup])));
+  table(["Elev","Frånvaro i november","Uppföljning"],group().students.map(s=>[studentButton(s),s.absence.autumn[3].percent ? s.absence.autumn[3].percent+" %" : "Ej ifyllt",s.followup])));
 }
-function learningSelect(labelText, id, options, value, onChange) {
+function demoSelect(labelText, id, options, value, onChange) {
  const label = create("label",labelText,{for:id});
  const select = create("select",null,{id});
  for (const [optionValue,name] of options) select.add(new Option(name,optionValue));
@@ -193,11 +311,11 @@ function learning() {
  const controls = create("div",null,{class:"learning-controls"});
  const teacherOptions = subjects.map(name => [name,"Ämneslärare · "+name]);
  controls.append(
-  learningSelect("Prova en roll","learning-role",[...teacherOptions,["mentor","Mentor · översikt"]],role,value=>{
+  demoSelect("Prova en roll","learning-role",[...teacherOptions,["mentor","Mentor · översikt"]],role,value=>{
    role = value;
    if (role !== "mentor") subject = role;
   }),
-  learningSelect("Månad","learning-month",months.map((label,index)=>[String(index),label]),month,value=>{month=Number(value)})
+  demoSelect("Månad","learning-month",months.map((label,index)=>[String(index),label]),month,value=>{month=Number(value)})
  );
  content.append(controls);
  if (role === "mentor") {
@@ -227,27 +345,189 @@ function learning() {
  }
  content.append(create("p","1 · Uppfyller ännu inte    2 · På god väg    3 · Når kriterierna    4 · Går längre än kriterierna",{class:"legend"}));
 }
-function attendanceView() {
- content.append(table(["Elev","Oktober","November","Tillfällen i november","Uppföljning"],
-  group().students.map(s=>[studentButton(s),s.absence[0]+" %",s.absence[1]+" %",String(s.occurrences),s.followup])));
+function attendanceView(term) {
+ const selectedMonth = attendanceMonths[term];
+ const monthsForTerm = terms[term];
+ const monthName = monthsForTerm[selectedMonth];
+ const monthSelect = demoSelect("Månad","attendance-month",monthsForTerm.map((name,index)=>[String(index),name]),selectedMonth,value=>{attendanceMonths[term]=Number(value)});
+ const controls = create("div",null,{class:"learning-controls"});
+ controls.append(monthSelect);
+ const guide = create("details",null,{class:"reference"});
+ guide.append(create("summary","Frånvarotrappans fem steg"));
+ const steps = create("ol",null);
+ for (const step of attendanceSteps) steps.append(create("li",step));
+ guide.append(steps);
+ const form = create("form",null,{class:"attendance-form"});
+ const inputs = [];
+ const rows = group().students.map(student=>{
+  const record=student.absence[term][selectedMonth];
+  const [first,...last] = student.name.split(" ");
+  function number(key,label,max,step) {
+   const input = create("input",null,{type:"number",min:"0",max,step,"aria-label":label+", "+student.name});
+   input.value = record[key] ?? "";
+   return input;
+  }
+  const percent=number("percent","Frånvaro i procent","100","any");
+  const count=number("count","Antal frånvarotillfällen","999","1");
+  const note=create("input",null,{type:"text",maxlength:"200","aria-label":"Kontakt, orsak eller kommentar, "+student.name});
+  note.value=record.note ?? "";
+  const stage=create("select",null,{"aria-label":"Steg i frånvarotrappan, "+student.name});
+  stage.add(new Option("Ej ifyllt",""));
+  for (const [index,step] of attendanceSteps.entries()) stage.add(new Option((index+1)+" · "+step,String(index+1)));
+  stage.value=record.step ?? "";
+  inputs.push({record,percent,count,note,stage});
+  return [button(first,()=>detail(student)),last.join(" "),percent,count,note,stage];
+ });
+ const grid=table(["Förnamn","Efternamn","Frånvaro (%)","Antal frånvarotillfällen","Kontakt med VH, orsak eller kommentar","Steg i frånvarotrappan"],rows);
+ grid.querySelector("table").classList.add("attendance-table");
+ form.append(grid,create("button","Spara i demon",{type:"submit",class:"primary"}));
+ form.addEventListener("submit",event=>{
+  event.preventDefault();
+  for (const {record,percent,count,note,stage} of inputs) Object.assign(record,{
+   percent:percent.value,count:count.value,note:note.value.trim(),step:stage.value
+  });
+  status.textContent="Frånvaron för "+monthName.toLowerCase()+" sparades i demon.";
+ });
+ content.append(controls,guide,form);
 }
 function support() {
  const students=group().students;
  content.append(table(["Elev","Typ av stöd","Planerad uppföljning"],[
   [studentButton(students[1]),"Enskilt stöd","Arbetslaget följer upp upplägget nästa möte"],
-  [studentButton(students[2]),"Modersmål och studiehandledning","Stäm av språkstödet med undervisande lärare"],
   [studentButton(students[3]),"Anpassad studiegång","Mentor följer upp schemat"]
  ]));
 }
-function incidents() {
- content.append(table(["Datum","Elev","Händelse / åtgärd","Uppföljning"],[
-  ["2026-11-18",studentButton(group().students[1]),"Utvisning ur undervisningslokalen","Mentor följer upp i samtal"]
- ]));
+function recordControl([name,title,type], entry, disabled) {
+ const label = create("label",title,{for:"record-"+name});
+ const attributes = {id:"record-"+name,name};
+ let input;
+ if (type === "student" || Array.isArray(type)) {
+  input = create("select",null,attributes);
+  input.add(new Option("Välj",""));
+  const options = type === "student"
+   ? group().students.map((student,index)=>[student.name,String(index)])
+   : type.map(value=>[value,value]);
+  for (const [label,value] of options) input.add(new Option(label,value));
+ } else if (type === "textarea") {
+  input = create("textarea",null,{...attributes,rows:"3",maxlength:"400"});
+ } else {
+  input = create("input",null,{...attributes,type,maxlength:"150"});
+  if (type === "number") input.min = "0";
+ }
+ input.value = entry[name] ?? "";
+ input.disabled = disabled;
+ label.append(input);
+ return label;
+}
+function recordView(key) {
+ const config = recordViews[key];
+ const currentGroup = group();
+ const records = currentGroup[key];
+ const selectedRole = recordRole[key];
+ const entry = records[currentGroup.selectedRecord[key]];
+ const controls = create("div",null,{class:"learning-controls"});
+ if (config.roles.length > 1) controls.append(
+  demoSelect("Prova en roll","record-role",config.roles.map((name,index)=>[String(index),name]),selectedRole,value=>{recordRole[key]=Number(value)})
+ );
+ controls.append(demoSelect(config.label,"record-picker",records.map((record,index)=>{
+  const name = record.student === "" ? "Välj fiktiv elev" : currentGroup.names[Number(record.student)];
+  const recordedDate = config.dateKey && (record[config.dateKey]?.replace("T"," ") || "Datum saknas");
+  return [String(index),recordedDate ? recordedDate+" · "+name : name];
+ }),currentGroup.selectedRecord[key],value=>{currentGroup.selectedRecord[key]=Number(value)}));
+ if (selectedRole === 0) controls.append(button(config.newLabel,()=>{
+  records.push({student:""});
+  currentGroup.selectedRecord[key]=records.length-1;
+  status.textContent="";
+  render();
+  get("record-student").focus();
+ }));
+
+ if (key === "discipline") {
+  const reference = create("details",null,{class:"reference"});
+  reference.append(create("summary","Dokumentation enligt Klassmaster"),table(
+   ["Åtgärd eller situation","Dokument enligt mallen","Diarieföring enligt mallen"],[
+    ["Utvisning","Fliken Utvisning och samtalsloggen","Nej"],
+    ["Utredning vid upprepade störningar eller allvarligare förseelse","Mall för utredning","Ja"],
+    ["Skriftlig varning eller tillfällig placering","Biträdande rektor eller rektor skriver beslut","Ej angivet"],
+    ["Plan för återgång","Mall för återgång till den egna enheten","Ja"],
+    ["Omhändertagande av föremål","Mall för omhändertagande","Ja"]
+   ]));
+  content.append(reference);
+ }
+ const form = create("form",null,{class:"record-form"});
+ for (const [title,roles,fields] of config.sections) {
+  const box = create("fieldset",null);
+  const fieldsWrap = create("div",null,{class:"record-fields"});
+  for (const field of fields) {
+   fieldsWrap.append(recordControl(field,entry,!roles.includes(selectedRole)));
+   if (field[0] === "student" && config.showNames) {
+    const name = entry.student === "" ? "" : currentGroup.names[Number(entry.student)];
+    const [first = "",...last] = (name || "").split(" ");
+    fieldsWrap.append(
+     recordControl(["firstName","Förnamn","text"],{firstName:first},true),
+     recordControl(["lastName","Efternamn","text"],{lastName:last.join(" ")},true)
+    );
+    if (config.showGrade) fieldsWrap.append(recordControl(
+     ["grade","Årskurs","text"],{grade:get("class-select").value.split(" ")[0]},true
+    ));
+   }
+  }
+  box.append(create("legend",title),fieldsWrap);
+  form.append(box);
+ }
+ form.append(create("button","Spara i demon",{type:"submit",class:"primary"}));
+ form.addEventListener("submit",event=>{
+  event.preventDefault();
+  const values = new FormData(form);
+  if (selectedRole === 0 && values.get("student") === "") {
+   status.textContent="Välj en fiktiv elev för att spara.";
+   get("record-student").focus();
+   return;
+  }
+  if (key === "incidents" && selectedRole === 2) {
+   if (values.get("followup") === "Ja" && !values.get("owner").trim()) {
+    status.textContent="Ange vem som ansvarar för uppföljningen.";
+    get("record-owner").focus();
+    return;
+   }
+   if (values.get("followup") !== "Ja") values.set("owner","");
+  }
+  for (const [name,value] of values) entry[name]=value.trim();
+  render();
+  content.querySelector("button[type=submit]").focus();
+  status.textContent=config.roles.length === 1
+   ? "Studiehandledningen sparades i demon."
+   : "Fälten för "+config.roles[selectedRole].toLowerCase()+" sparades i demon.";
+ });
+ content.append(controls,form);
 }
 function leave() {
- content.append(table(["Elev","Datum","Godkänd ledighet"],[
-  [studentButton(group().students[3]),"2026-11-20","1 dag"]
- ]));
+ const days = Array.from({length:10},(_,index)=>index+1);
+ const records = [];
+ const rows = group().students.map(student=>{
+  const [first,...last] = student.name.split(" ");
+  const total = create("span",String(student.leaveDays.size));
+  const checkboxes = days.map(day=>{
+   const box = create("input",null,{type:"checkbox","aria-label":student.name+", godkänd dag "+day});
+   box.checked = student.leaveDays.has(day);
+   box.addEventListener("change",()=>{
+    total.textContent=String(checkboxes.filter(item=>item.checked).length);
+   });
+   return box;
+  });
+  records.push({student,checkboxes});
+  return [button(first,()=>detail(student)),last.join(" "),...checkboxes,total];
+ });
+ const grid=table(["Förnamn","Efternamn",...days.map(String),"Totalt"],rows);
+ grid.querySelector("table").classList.add("leave-table");
+ const form=create("form",null,{class:"leave-form"});
+ form.append(grid,create("button","Spara i demon",{type:"submit",class:"primary"}));
+ form.addEventListener("submit",event=>{
+  event.preventDefault();
+  for (const {student,checkboxes} of records) student.leaveDays=new Set(days.filter((_,index)=>checkboxes[index].checked));
+  status.textContent="Godkända dagar sparades i demon.";
+ });
+ content.append(form);
 }
 function actionsView() {
  if (!date()) {
@@ -306,14 +586,17 @@ function actionsView() {
  drawList();
  content.append(form,list,create("p","Demons ändringar finns kvar tills sidan laddas om.",{class:"legend"}));
 }
-const renderers = {overview,learning,attendance:attendanceView,support,incidents,leave,actions:actionsView};
+const renderers = {overview,learning,attendance:()=>attendanceView("autumn"),springAttendance:()=>attendanceView("spring"),support,study:()=>recordView("study"),incidents:()=>recordView("incidents"),discipline:()=>recordView("discipline"),leave,actions:actionsView};
 const descriptions = {
  overview:"Välj en elev för att se en kort sammanställning.",
  learning:"Välj en fiktiv lärarroll och månad. Mentorsvyn samlar ämneslärarnas uppföljningar.",
- attendance:"Jämför två månader och se vilka uppföljningar som är planerade.",
+ attendance:"Välj en månad från augusti till december och följ upp de fiktiva elevernas frånvaro.",
+ springAttendance:"Välj en månad från januari till maj och följ upp de fiktiva elevernas frånvaro.",
  support:"Exempel på hur stödinsatser kan följas upp.",
- incidents:"Exempel från klassmasterns delar om händelser och disciplinära åtgärder.",
- leave:"Exempel på beviljad ledighet.",
+ study:"Fyll i anmälan, språk, ämne och omfattning. Lägg till uppföljningar för den fiktiva eleven.",
+ incidents:"Utvisning från undervisningslokal. Välj en fiktiv roll för att fylla i fälten som hör till den rollen.",
+ discipline:"Öva på att fylla i ett fiktivt ärende. Lärare, mentor och rektor fyller i sina delar.",
+ leave:"Markera godkända ledighetsdagar för varje fiktiv elev. Totalt antal visas längst till höger.",
  actions:"Registrera vad ni kom överens om och när det ska följas upp."
 };
 function render() {
