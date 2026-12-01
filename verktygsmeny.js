@@ -8,6 +8,7 @@ if (menu) {
  const links = [
   ["Min arbetsyta", "arbetsyta.html"],
   ["Klassrumstavla", "klassrumstavla.html"],
+  ["Ordmoln", "ordmoln.html"],
   ["Lektionsplanering", "mina-planeringar.html"],
   ["Musikövningar", "ovningar.html"],
   ["Undervisningsmaterial", "undervisningsmaterial.html"],

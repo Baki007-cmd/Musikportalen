@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ordmoln | Lärarverktyget</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="verktygsmeny.css">
+<link rel="stylesheet" href="ordmoln.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" defer></script>
+<script src="supabase-client.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js" defer></script>
+<script src="verktygsmeny.js" defer></script>
+<script src="ordmoln.js" defer></script>
+</head>
+<body>
+<header>
+ <div class="wrap top">
+  <div class="brand">♫ Lärarverktyget <small>Ordmoln</small></div>
+  <details id="cloudTools" class="tool-menu" hidden><summary>Verktyg</summary><nav aria-label="Lärarverktyg"></nav></details>
+ </div>
+</header>
+<main class="wrap cloud-page">
+ <section id="cloudSetup" class="panel cloud-setup" hidden>
+  <h1>Skapa ett ordmoln</h1>
+  <form id="cloudCreate">
+   <label for="cloudQuestion">Fråga till klassen</label>
+   <input id="cloudQuestion" required maxlength="200" placeholder="Vilket ord sammanfattar dagens lektion?">
+   <button type="submit">Starta ordmoln</button>
+  </form>
+ </section>
+ <section id="cloudHost" class="panel cloud-host" hidden>
+  <h1 id="hostQuestion"></h1>
+  <div id="cloudStage">
+   <div id="cloudJoin">
+    <div id="cloudQr" aria-hidden="true"></div>
+    <a id="cloudLink" target="_blank" rel="noopener">Öppna svarslänken</a>
+    <button id="copyCloudLink" type="button" class="secondary">Kopiera länken</button>
+   </div>
+   <div id="cloudWords" aria-label="Ordmoln" hidden></div>
+   <p id="cloudWaiting">Resultatet visas när du väljer att visa det.</p>
+  </div>
+  <div class="cloud-actions">
+   <button id="cloudShow" type="button">Visa resultat</button>
+   <button id="cloudCollect" type="button" class="secondary">Stäng insamlingen</button>
+   <button id="cloudFullscreen" type="button" class="secondary">Visa i helskärm</button>
+   <button id="cloudEnd" type="button" class="secondary">Avsluta och radera</button>
+  </div>
+  <details id="cloudModeration">
+   <summary>Granska svar</summary>
+   <ul id="cloudReview"></ul>
+  </details>
+ </section>
+ <section id="cloudStudent" class="panel cloud-setup" hidden>
+  <h1 id="studentQuestion"></h1>
+  <form id="cloudAnswer">
+   <label for="studentWord">Svara med ett ord</label>
+   <input id="studentWord" required maxlength="30" autocomplete="off" aria-describedby="cloudAnswerHint">
+   <p id="cloudAnswerHint" class="note">Skriv inga namn eller andra personuppgifter.</p>
+   <button type="submit">Skicka svar</button>
+  </form>
+ </section>
+ <p id="cloudStatus" role="status"></p>
+</main>
+</body>
+</html>

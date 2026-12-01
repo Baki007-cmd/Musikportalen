@@ -1,0 +1,25 @@
+.cloud-page [hidden],#cloudTools[hidden] {display:none!important}
+.cloud-page {padding-block:26px}
+.cloud-page h1 {margin:0 0 16px;line-height:1.2;overflow-wrap:anywhere}
+.cloud-setup {max-width:570px;margin:auto}
+.cloud-setup label {display:block;font-weight:650;margin-bottom:5px}
+.cloud-setup input {width:100%;margin-bottom:12px}
+.cloud-host {text-align:center}
+#cloudStage {display:grid;grid-template-columns: minmax(0,1fr);justify-items:center;gap:12px}
+#cloudJoin {display:grid;justify-items:center;gap:8px}
+#cloudQr {padding:8px;background:#fff;border-radius:8px;line-height:0}
+#cloudWords {
+ width:100%;min-height:180px;padding:20px;display:flex;flex-wrap:wrap;
+ justify-content:center;align-content:center;align-items:center;gap:10px 24px;
+ border-radius:12px;background:#edf3fa;
+}
+.cloud-word {font-weight:750;line-height:1.1;overflow-wrap:anywhere;max-width:100%}
+.cloud-actions {display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:16px 0}
+#cloudModeration {text-align:left}
+#cloudModeration summary {cursor:pointer;font-weight:650}
+#cloudReview {padding:0;max-height:225px;overflow:auto}
+#cloudReview li {display:flex;justify-content:space-between;align-items:center;gap:8px;margin:5px 0;overflow-wrap:anywhere}
+#cloudReview button {flex:none}
+#cloudHost:fullscreen {margin:0;padding:clamp(16px,4vw,48px);background:white;overflow:auto}
+#cloudHost:fullscreen #cloudWords {min-height:45vh}
+#cloudStatus {text-align:center;margin:14px auto;max-width:660px}
