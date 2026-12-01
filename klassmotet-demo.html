@@ -39,6 +39,7 @@ button{color:var(--green);font-weight:700;border-radius:8px;border:1px solid #b1
 .learning-legend{display:flex;flex-wrap:wrap;gap:8px 18px;list-style:none;padding:0}
 .learning-legend li{display:flex;gap:6px;align-items:center}.learning-legend .level-4{background:#0081e2}
 th.subject-heading{background:var(--subject-fill);color:var(--subject-ink,#000)}.quiet{color:var(--muted)}.legend{font-size:.88rem;color:var(--muted);margin:14px 0 0}
+.enrollment-form{display:flex;flex-wrap:wrap;align-items:end;gap:12px;margin:12px 0}.enrollment-form label{flex:1 1 165px}
 .actions-form{display:grid;grid-template-columns:2fr 1fr 1fr auto;align-items:end;gap:10px;margin:12px 0 18px}.actions-list{list-style:none;padding:0;margin:0}.actions-list li{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:12px 0;border-top:1px solid var(--line)}.done{color:#204e42}.actions-list small{display:block;color:var(--muted);font-size:.86rem}
 dialog{max-width:min(550px,calc(100% - 24px));width:100%;border:1px solid var(--line);border-radius:16px;padding:22px;color:var(--ink)}dialog::backdrop{background:#102e2955}dialog dl{display:grid;gap:9px}dialog dt{font-weight:740}dialog dd{margin:0 0 8px}
 @media(max-width:850px){.shell{grid-template-columns:1fr;padding-top:10px;gap:10px}.sidebar h2{margin-bottom:5px}nav{display:flex;overflow:auto;padding:3px}nav button{width:auto;white-space:nowrap}.actions-form{grid-template-columns:1fr 1fr}.actions-form label:first-child{grid-column:span 2}}
@@ -72,7 +73,7 @@ dialog{max-width:min(550px,calc(100% - 24px));width:100%;border:1px solid var(--
  <section class="card guide" id="guide" hidden aria-labelledby="guide-title">
   <h2 id="guide-title">Så kan du presentera Klassmaster</h2>
   <ol>
-   <li>Visa <button type="button" data-go="overview">Översikten</button> för 4 demo och välj mötesdatum.</li>
+   <li>Visa <button type="button" data-go="overview">Översikten</button> för 4 demo och välj mötesdatum. Prova Registrera fiktiv elev.</li>
    <li>Öppna <button type="button" data-go="learning">Generell kunskapsuppföljning</button>. Välj Ämneslärare · Musik och fyll i en nivå för november. Klicka på Se alla ämnen för att se ändringen i klassens översikt. Prova sedan att växla till Mentor.</li>
    <li>Gå till <button type="button" data-go="attendance">Frånvaro HT-26</button> och jämför oktober med november. Visa <button type="button" data-go="springAttendance">Frånvaro VT-27</button> för att se vårterminen.</li>
    <li>Öppna <button type="button" data-go="incidents">Utvisning</button> och växla mellan undervisande lärare, mottagare och mentor.</li>
@@ -195,7 +196,7 @@ const recordViews = {
 };
 for (const group of Object.values(classes)) {
  group.students = group.names.map((name,index) => ({
-  name,
+  name,firstName:name.split(" ")[0],lastName:name.split(" ").slice(1).join(" "),
   leaveDays:new Set(index === 3 ? [1] : []),
   grades: Object.fromEntries(subjects.map(subject => {
    const entries = Array(months.length).fill(null);
@@ -301,6 +302,42 @@ function actions() {
   {text:"Följ upp frånvaron vid nästa mentorssamtal",owner:group().mentor,due:"2026-12-08",done:false}
  ] : [];
 }
+function studentRegistration() {
+ const registration = create("details",null,{class:"reference",id:"student-registration"});
+ registration.append(create("summary","Registrera fiktiv elev"));
+ const form = create("form",null,{class:"enrollment-form"});
+ for (const [id,labelText] of [["new-first-name","Förnamn"],["new-last-name","Efternamn"]]) {
+  const label = create("label",labelText,{for:id});
+  label.append(create("input",null,{id,type:"text",maxlength:"60",required:"",autocomplete:"off"}));
+  form.append(label);
+ }
+ form.append(create("button","Lägg till elev",{type:"submit",class:"primary"}));
+ registration.append(create("p","Eleven läggs till i vald klass. Använd påhittade namn.",{class:"description"}),form);
+ form.addEventListener("submit",event=>{
+  event.preventDefault();
+  const firstName = get("new-first-name");
+  const lastName = get("new-last-name");
+  const first = firstName.value.trim().replace(/\s+/g," ");
+  const last = lastName.value.trim().replace(/\s+/g," ");
+  if (!first || !last) {
+   status.textContent = "Fyll i både förnamn och efternamn.";
+   (first ? lastName : firstName).focus();
+   return;
+  }
+  const name = first+" "+last;
+  group().students.push({
+   name,firstName:first,lastName:last,leaveDays:new Set(),
+   grades:Object.fromEntries(subjects.map(subject=>[subject,Array(months.length).fill(null)])),
+   absence:Object.fromEntries(Object.entries(terms).map(([term,termMonths])=>[term,termMonths.map(()=>({}))])),
+   followup:"Ingen planerad"
+  });
+  render();
+  get("student-registration").open = true;
+  get("new-first-name").focus();
+  status.textContent = name+" lades till i "+get("class-select").value+".";
+ });
+ return registration;
+}
 function overview() {
  const metrics = create("div",null,{class:"metrics"});
  const summaries = [
@@ -313,7 +350,7 @@ function overview() {
   metric.append(create("strong",String(number)),document.createTextNode(label));
   metrics.append(metric);
  }
- content.append(create("p",group().mentor,{class:"quiet"}),metrics,
+ content.append(create("p",group().mentor,{class:"quiet"}),metrics,studentRegistration(),
   table(["Elev","Frånvaro i november","Uppföljning"],group().students.map(s=>[studentButton(s),s.absence.autumn[3].percent ? s.absence.autumn[3].percent+" %" : "Ej ifyllt",s.followup])));
 }
 function demoSelect(labelText, id, options, value, onChange) {
@@ -422,7 +459,6 @@ function attendanceView(term) {
  const inputs = [];
  const rows = group().students.map(student=>{
   const record=student.absence[term][selectedMonth];
-  const [first,...last] = student.name.split(" ");
   function number(key,label,max,step) {
    const input = create("input",null,{type:"number",min:"0",max,step,"aria-label":label+", "+student.name});
    input.value = record[key] ?? "";
@@ -437,7 +473,7 @@ function attendanceView(term) {
   for (const [index,step] of attendanceSteps.entries()) stage.add(new Option((index+1)+" · "+step,String(index+1)));
   stage.value=record.step ?? "";
   inputs.push({record,percent,count,note,stage});
-  return [button(first,()=>detail(student)),last.join(" "),percent,count,note,stage];
+  return [button(student.firstName,()=>detail(student)),student.lastName,percent,count,note,stage];
  });
  const grid=table(["Förnamn","Efternamn","Frånvaro (%)","Antal frånvarotillfällen","Kontakt med VH, orsak eller kommentar","Steg i frånvarotrappan"],rows);
  grid.querySelector("table").classList.add("attendance-table");
@@ -491,7 +527,7 @@ function recordView(key) {
   demoSelect("Prova en roll","record-role",config.roles.map((name,index)=>[String(index),name]),selectedRole,value=>{recordRole[key]=Number(value)})
  );
  controls.append(demoSelect(config.label,"record-picker",records.map((record,index)=>{
-  const name = record.student === "" ? "Välj fiktiv elev" : currentGroup.names[Number(record.student)];
+  const name = record.student === "" ? "Välj fiktiv elev" : currentGroup.students[Number(record.student)].name;
   const recordedDate = config.dateKey && (record[config.dateKey]?.replace("T"," ") || "Datum saknas");
   return [String(index),recordedDate ? recordedDate+" · "+name : name];
  }),currentGroup.selectedRecord[key],value=>{currentGroup.selectedRecord[key]=Number(value)}));
@@ -522,11 +558,10 @@ function recordView(key) {
   for (const field of fields) {
    fieldsWrap.append(recordControl(field,entry,!roles.includes(selectedRole)));
    if (field[0] === "student" && config.showNames) {
-    const name = entry.student === "" ? "" : currentGroup.names[Number(entry.student)];
-    const [first = "",...last] = (name || "").split(" ");
+    const student = entry.student === "" ? {} : currentGroup.students[Number(entry.student)];
     fieldsWrap.append(
-     recordControl(["firstName","Förnamn","text"],{firstName:first},true),
-     recordControl(["lastName","Efternamn","text"],{lastName:last.join(" ")},true)
+     recordControl(["firstName","Förnamn","text"],student,true),
+     recordControl(["lastName","Efternamn","text"],student,true)
     );
     if (config.showGrade) fieldsWrap.append(recordControl(
      ["grade","Årskurs","text"],{grade:get("class-select").value.split(" ")[0]},true
@@ -566,7 +601,6 @@ function leave() {
  const days = Array.from({length:10},(_,index)=>index+1);
  const records = [];
  const rows = group().students.map(student=>{
-  const [first,...last] = student.name.split(" ");
   const total = create("span",String(student.leaveDays.size));
   const checkboxes = days.map(day=>{
    const box = create("input",null,{type:"checkbox","aria-label":student.name+", godkänd dag "+day});
@@ -577,7 +611,7 @@ function leave() {
    return box;
   });
   records.push({student,checkboxes});
-  return [button(first,()=>detail(student)),last.join(" "),...checkboxes,total];
+  return [button(student.firstName,()=>detail(student)),student.lastName,...checkboxes,total];
  });
  const grid=table(["Förnamn","Efternamn",...days.map(String),"Totalt"],rows);
  grid.querySelector("table").classList.add("leave-table");
