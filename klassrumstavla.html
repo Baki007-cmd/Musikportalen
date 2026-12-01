@@ -121,7 +121,7 @@
  position:fixed;top:80px;right:24px;z-index:114;width:330px;max-width:100%;
  max-height:96dvh;overflow:auto;box-sizing:border-box;padding:8px 8px 24px;
  border:2px solid #334155;border-radius:18px;background:#f8fafc;color:#172554;
- box-shadow:0 10px 28px #0f172a40;
+ box-shadow:0 10px 28px #0f172a40;container-type:inline-size;
 }
 .floating-wheel[hidden]{display:none}
 .floating-wheel .quiet-drag{display:block;width:100%;border:0;color:inherit}
@@ -132,7 +132,22 @@
 }
 #wheelCanvas{display:block;width:100%;aspect-ratio:1;border-radius:50%}
 .wheel-controls{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px}
-#wheelResult{margin:0;max-width:100%;overflow-wrap:anywhere;font-weight:700}
+#wheelMessage{margin:8px 0 0;text-align:center}
+#wheelMessage:empty{margin:0}
+.wheel-winner-dialog{
+ width:min(440px,calc(100% - 32px));max-height:calc(100dvh - 32px);
+ padding:24px;border:1px solid #d5bd85;border-radius:20px;
+ background:#fffaf0;color:#172554;text-align:center;box-shadow:0 20px 70px #0f172a55;
+}
+.wheel-winner-dialog::backdrop{background:#0f172a99}
+.wheel-winner-label{margin:0;color:#455875;font-size:1rem}
+.wheel-winner-name{
+ margin:12px 0 22px;font-size:clamp(2rem,7vw,3.8rem);line-height:1.12;overflow-wrap:anywhere;font-weight:800;
+}
+.wheel-winner-actions{display:flex;justify-content:center;flex-wrap:wrap;gap:8px}
+.wheel-winner-actions .remove-winner{background:#8c302c;color:#fff}
+.wheel-winner-actions .remove-winner:hover{background:#6f2421}
+@media print{.wheel-winner-dialog{display:none!important}}
 .wheel-options{display:block;margin-top:8px;font-size:.88rem}
 .wheel-options textarea{display:block;width:100%;margin-top:4px;padding:5px;border:1px solid #94a3b8;border-radius:6px;resize:vertical;font:inherit}
 @media print{.floating-wheel{display:none!important}}
@@ -187,12 +202,20 @@
 <div class="wheel-stage"><canvas id="wheelCanvas" width="600" height="600" aria-hidden="true"></canvas></div>
 <div class="wheel-controls">
 <button id="spinWheel" type="button">Snurra</button>
-<p id="wheelResult" role="status"></p>
 </div>
+<p id="wheelMessage" role="status"></p>
 <label class="wheel-options" for="wheelOptions">Alternativ, ett per rad
 <textarea id="wheelOptions" rows="3" maxlength="3000" spellcheck="false">Rytm
 Sång
 Lyssna
 Spela</textarea></label>
 <button id="wheelResize" type="button" class="quiet-resize" title="Dra eller använd vänster och höger pil för att ändra storlek" aria-label="Ändra storlek på snurrhjulet">◢</button>
-</div><nav class="bottom-dock" aria-label="Klassrumstavlans verktyg"><button type="button" id="dockToggle" class="dock-toggle" aria-expanded="true" aria-controls="dockTools" title="Dölj verktygsfältet">⌄</button><div class="dock-tools" id="dockTools"><div class="tool-choices" aria-label="Valfria verktyg"><button type="button" class="secondary extra-toggle" data-extra="timer" aria-controls="floatingTimer" aria-pressed="false">⏳ Timer</button><button type="button" class="secondary extra-toggle" data-extra="quiet" aria-pressed="false">🚦 Arbetsro</button><button type="button" class="secondary extra-toggle" data-extra="clock" aria-controls="floatingClock" aria-pressed="false">🕒 Klocka</button><button type="button" class="secondary extra-toggle" data-extra="metronome" aria-controls="floatingMetronome" aria-pressed="false">♩ Metronom</button><button type="button" class="secondary extra-toggle" data-extra="wheel" aria-controls="floatingWheel" aria-pressed="false">Snurrhjul</button></div><label for="background" class="dock-background">🎨 Bakgrund <select id="background" aria-label="Välj bakgrund"><option value="blue">Ljusblå</option><option value="staff">Notsystem</option><option value="white">Vit</option><option value="green">Ljusgrön</option><option value="dark">Mörkblå</option></select></label><a href="nottavla.html" target="_blank" rel="noopener" class="dock-link">♫ Nottavla</a><button id="editMode" type="button" aria-pressed="false">✎ Redigera tavlan</button><button id="saveBoard" type="button">Spara som ny tavla</button><button id="newBoard" class="secondary">＋ Ny tavla</button><button id="hideExtras" type="button" class="secondary">Dölj extra verktyg</button><button id="fullscreen">⛶ Helskärm</button><button id="reset" class="secondary">Nollställ tavlan</button></div></nav></main><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script><script src="supabase-client.js"></script><script src="klassrumstavla.js"></script></body></html>
+</div>
+<dialog id="wheelWinnerDialog" class="wheel-winner-dialog" aria-labelledby="wheelWinnerLabel" aria-describedby="wheelWinnerName">
+<h2 id="wheelWinnerLabel" class="wheel-winner-label">Hjulet valde</h2>
+<p id="wheelWinnerName" class="wheel-winner-name"></p>
+<form method="dialog" class="wheel-winner-actions">
+<button type="submit" class="secondary" value="keep" autofocus>Stäng</button>
+<button type="submit" class="remove-winner" value="remove">Ta bort från hjulet</button>
+</form>
+</dialog><nav class="bottom-dock" aria-label="Klassrumstavlans verktyg"><button type="button" id="dockToggle" class="dock-toggle" aria-expanded="true" aria-controls="dockTools" title="Dölj verktygsfältet">⌄</button><div class="dock-tools" id="dockTools"><div class="tool-choices" aria-label="Valfria verktyg"><button type="button" class="secondary extra-toggle" data-extra="timer" aria-controls="floatingTimer" aria-pressed="false">⏳ Timer</button><button type="button" class="secondary extra-toggle" data-extra="quiet" aria-pressed="false">🚦 Arbetsro</button><button type="button" class="secondary extra-toggle" data-extra="clock" aria-controls="floatingClock" aria-pressed="false">🕒 Klocka</button><button type="button" class="secondary extra-toggle" data-extra="metronome" aria-controls="floatingMetronome" aria-pressed="false">♩ Metronom</button><button type="button" class="secondary extra-toggle" data-extra="wheel" aria-controls="floatingWheel" aria-pressed="false">Snurrhjul</button></div><label for="background" class="dock-background">🎨 Bakgrund <select id="background" aria-label="Välj bakgrund"><option value="blue">Ljusblå</option><option value="staff">Notsystem</option><option value="white">Vit</option><option value="green">Ljusgrön</option><option value="dark">Mörkblå</option></select></label><a href="nottavla.html" target="_blank" rel="noopener" class="dock-link">♫ Nottavla</a><button id="editMode" type="button" aria-pressed="false">✎ Redigera tavlan</button><button id="saveBoard" type="button">Spara som ny tavla</button><button id="newBoard" class="secondary">＋ Ny tavla</button><button id="hideExtras" type="button" class="secondary">Dölj extra verktyg</button><button id="fullscreen">⛶ Helskärm</button><button id="reset" class="secondary">Nollställ tavlan</button></div></nav></main><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script><script src="supabase-client.js"></script><script src="klassrumstavla.js"></script></body></html>

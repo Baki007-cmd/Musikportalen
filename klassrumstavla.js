@@ -349,10 +349,11 @@ document.querySelectorAll(".extra-toggle").forEach(button=>button.addEventListen
 $("hideExtras").addEventListener("click",()=>setVisibleExtras([]));
 
 const wheelCanvas=$("wheelCanvas"),wheelOptions=$("wheelOptions");
-const spinWheel=$("spinWheel"),wheelResult=$("wheelResult");
+const spinWheel=$("spinWheel"),wheelMessage=$("wheelMessage");
+const wheelWinnerDialog=$("wheelWinnerDialog"),wheelWinnerName=$("wheelWinnerName");
 const wheelContext=wheelCanvas.getContext("2d");
 const wheelColors=["#244869","#d5e6f4","#37665c","#f2da9c"];
-let wheelItems=[],wheelRotation=0;
+let wheelItems=[],wheelRotation=0,wheelWinnerIndex=-1;
 function drawWheel(){
  if(!wheelContext)return;
  const center=wheelCanvas.width/2,radius=center-4;
@@ -396,13 +397,46 @@ function updateWheel(){
  const options=wheelOptions.value.split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
  wheelItems=options.length<=40?options:[];
  spinWheel.disabled=wheelItems.length<2;
- wheelResult.textContent=options.length>40?"Ange högst 40 alternativ.":"";
+ wheelMessage.textContent=options.length>40?"Ange högst 40 alternativ.":"";
  wheelRotation=0;
  wheelCanvas.style.transition="none";
  wheelCanvas.style.transform="rotate(0deg)";
  drawWheel();
 }
+async function getWheelAudio(){
+ try{
+  const Audio=window.AudioContext||window.webkitAudioContext;
+  if(!Audio)return null;
+  audio ||= new Audio();
+  await audio.resume();
+  return audio.state==="running"?audio:null;
+ }catch{return null;}
+}
+function playWheelTone(context,time,frequency,length,volume){
+ const tone=context.createOscillator(),gain=context.createGain();
+ tone.frequency.setValueAtTime(frequency,time);
+ gain.gain.setValueAtTime(.0001,time);
+ gain.gain.exponentialRampToValueAtTime(volume,time+.004);
+ gain.gain.exponentialRampToValueAtTime(.0001,time+length);
+ tone.connect(gain);gain.connect(context.destination);
+ tone.start(time);tone.stop(time+length);
+}
+function playWheelFinish(context){
+ const start=context.currentTime;
+ [523.25,659.25,783.99].forEach((note,index)=>{
+  playWheelTone(context,start+index*.085,note,.19,.075);
+ });
+}
 wheelOptions.addEventListener("input",updateWheel);
+wheelWinnerDialog.addEventListener("close",()=>{
+ if(wheelWinnerDialog.returnValue==="remove"&&wheelWinnerIndex>=0){
+  wheelOptions.value=wheelItems.filter((_,index)=>index!==wheelWinnerIndex).join("\n");
+  updateWheel();
+  floatingTools.wheel.fit();
+ }
+ wheelWinnerIndex=-1;
+ (spinWheel.disabled?wheelOptions:spinWheel).focus({preventScroll:true});
+});
 spinWheel.addEventListener("click",()=>{
  if(spinWheel.disabled)return;
  const selected=Math.floor(Math.random()*wheelItems.length);
@@ -412,11 +446,29 @@ spinWheel.addEventListener("click",()=>{
  const duration=matchMedia("(prefers-reduced-motion: reduce)").matches?0:2300;
  spinWheel.disabled=true;
  wheelOptions.readOnly=true;
- wheelResult.textContent="";
+
+ const started=performance.now();
+ let wheelAudio=null,finished=false;
+ getWheelAudio().then(context=>{
+  if(!context)return;
+  wheelAudio=context;
+  if(finished){playWheelFinish(context);return;}
+  const elapsed=performance.now()-started;
+  const now=context.currentTime;
+  for(let offset=45;offset<duration-90;offset+=55+225*(offset/duration)**2){
+   if(offset<elapsed)continue;
+   playWheelTone(context,now+(offset-elapsed)/1000,880,.033,.055);
+  }
+ });
  wheelCanvas.style.transition="transform "+duration+"ms cubic-bezier(.15,.65,.15,1)";
  wheelCanvas.style.transform="rotate("+wheelRotation+"deg)";
  const showResult=()=>{
-  wheelResult.textContent=wheelItems[selected];
+  wheelWinnerIndex=selected;
+  wheelWinnerName.textContent=wheelItems[selected];
+  wheelWinnerDialog.returnValue="";
+  wheelWinnerDialog.showModal();
+  finished=true;
+  if(wheelAudio)playWheelFinish(wheelAudio);
   spinWheel.disabled=false;
   wheelOptions.readOnly=false;
   floatingTools.wheel.fit();
