@@ -303,14 +303,19 @@ function setupFloatingTool(panel,drag,resize,storageKey,minWidth,maxWidth,previo
   });
  }
  window.addEventListener("resize",fit);
- return {panel,fit};
+ function setWidth(width){
+  geometry.w=clamp(width,minWidth,maxWidth);
+  fit();
+  save();
+ }
+ return {panel,fit,setWidth};
 }
 const floatingTools={
  timer:setupFloatingTool($("floatingTimer"),$("timerDrag"),$("timerResize"),"musikportalen-floating-timer-geometry",150,360),
  quiet:setupFloatingTool($("floatingQuiet"),$("quietDrag"),$("quietResize"),"musikportalen-floating-quiet-geometry",95,310),
  clock:setupFloatingTool($("floatingClock"),$("clockDrag"),$("clockResize"),"musikportalen-floating-clock-geometry",130,310,"musikportalen-floating-clock-position"),
  metronome:setupFloatingTool($("floatingMetronome"),$("metroDrag"),$("metroResize"),"musikportalen-floating-metronome-geometry",150,360),
- wheel:setupFloatingTool($("floatingWheel"),$("wheelDrag"),$("wheelResize"),"musikportalen-floating-wheel-geometry",200,380)
+ wheel:setupFloatingTool($("floatingWheel"),$("wheelDrag"),$("wheelResize"),"musikportalen-floating-wheel-geometry",200,1000)
 };
 function setupToolView(select,analog,digital,tool,storageKey){
  function apply(){
@@ -352,6 +357,8 @@ const wheelCanvas=$("wheelCanvas"),wheelOptions=$("wheelOptions");
 const spinWheel=$("spinWheel"),wheelMessage=$("wheelMessage");
 const wheelWinnerDialog=$("wheelWinnerDialog"),wheelWinnerName=$("wheelWinnerName");
 const wheelContext=wheelCanvas.getContext("2d");
+$("wheelLarger").addEventListener("click",()=>floatingTools.wheel.setWidth(floatingTools.wheel.panel.offsetWidth+120));
+$("wheelSmaller").addEventListener("click",()=>floatingTools.wheel.setWidth(floatingTools.wheel.panel.offsetWidth-120));
 const wheelColors=["#244869","#d5e6f4","#37665c","#f2da9c"];
 let wheelItems=[],wheelRotation=0,wheelWinnerIndex=-1;
 function drawWheel(){

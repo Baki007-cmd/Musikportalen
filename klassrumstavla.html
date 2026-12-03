@@ -125,13 +125,15 @@
 }
 .floating-wheel[hidden]{display:none}
 .floating-wheel .quiet-drag{display:block;width:100%;border:0;color:inherit}
-.wheel-stage{position:relative;width:min(100%,36dvh);margin:14px auto 8px}
+.wheel-stage{position:relative;width:min(100%,72dvh);margin:14px auto 8px}
 .wheel-stage::after{
  content:"";position:absolute;top:-5px;left:50%;transform:translateX(-50%);z-index:1;
  border-left:9px solid transparent;border-right:9px solid transparent;border-top:16px solid #172554;
 }
 #wheelCanvas{display:block;width:100%;aspect-ratio:1;border-radius:50%}
 .wheel-controls{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px}
+.wheel-controls button{margin:0;padding:8px 12px}
+.wheel-controls button:focus-visible{outline:3px solid #f59e0b;outline-offset:3px}
 #wheelMessage{margin:8px 0 0;text-align:center}
 #wheelMessage:empty{margin:0}
 .wheel-winner-dialog{
@@ -202,6 +204,8 @@
 <div class="wheel-stage"><canvas id="wheelCanvas" width="600" height="600" aria-hidden="true"></canvas></div>
 <div class="wheel-controls">
 <button id="spinWheel" type="button">Snurra</button>
+<button id="wheelLarger" type="button" class="secondary" aria-label="Gör snurrhjulet större">＋ Större</button>
+<button id="wheelSmaller" type="button" class="secondary" aria-label="Gör snurrhjulet mindre">− Mindre</button>
 </div>
 <p id="wheelMessage" role="status"></p>
 <label class="wheel-options" for="wheelOptions">Alternativ, ett per rad
