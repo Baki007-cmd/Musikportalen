@@ -6,7 +6,7 @@
  .toolbar>button{width:100%;min-width:0;box-sizing:border-box;padding:12px 8px;font-size:.9rem;white-space:normal;line-height:1.3}
 
  #tiles{order:3;display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:12px!important;min-height:0!important;height:auto!important;overflow:visible!important;padding:0!important;border:0!important;background:transparent!important}
- #tiles .tile{position:relative!important;inset:auto!important;left:auto!important;top:auto!important;width:100%!important;height:auto!important;min-height:0!important;max-width:100%!important;box-sizing:border-box;margin:0!important;padding:16px!important;overflow:visible!important;transform:none!important;border-radius:14px}
+ #tiles .tile{min-height:0!important;max-width:100%!important;box-sizing:border-box;margin:0!important;padding:16px!important;overflow:visible!important;transform:none!important;border-radius:14px}
  #tiles .tile h2{font-size:clamp(1.1rem,5vw,1.4rem)!important;line-height:1.25;overflow-wrap:anywhere;margin-bottom:10px!important}
  #tiles .tile .rich-editor{box-sizing:border-box;width:100%;min-height:105px!important;height:auto!important;font-size:1rem!important;line-height:1.45;padding:8px!important;overflow-wrap:anywhere}
  #tiles [data-tile="goals"],#tiles [data-tile="activities"]{min-height:0!important}
@@ -185,6 +185,22 @@
  #board .bottom-dock{top:92px!important;right:10px!important;left:auto!important;bottom:10px!important;width:208px!important;max-width:calc(100vw - 20px)!important;align-items:stretch!important}
  #board .bottom-dock.collapsed{width:auto!important;bottom:auto!important}
  #board .floating-clock,#board .floating-timer,#board .floating-metronome,#board .floating-wheel,#board .floating-quiet{max-width:100%;right:auto}
+}
+</style><style id="boardTileInteractionStyles">
+@media screen{
+ #board #tiles{display:block!important;position:relative}
+ #board #tiles .tile{position:absolute!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:8px!important;min-height:200px!important;padding:14px 14px 32px!important;overflow:hidden!important;container-type:inline-size}
+ #board #tiles .tile[hidden]{display:none!important}
+ #board #tiles .tile-header{display:flex;align-items:center;gap:8px;flex:0 0 auto;min-width:0}
+ #board #tiles .tile-header h2{flex:1;min-width:0;margin:0!important;font-size:clamp(1rem,6cqi,1.5rem)!important;overflow-wrap:anywhere;line-height:1.2}
+ #board #tiles .tile-header .move-handle{display:block!important;float:none;flex:none;margin:0;padding:6px 9px;user-select:none;touch-action:none}
+ #board #tiles .tile .resize-handle{display:block!important;right:4px;bottom:4px;width:28px;height:28px;touch-action:none;user-select:none}
+ #board #tiles .tile .format-bar{flex:0 0 auto!important;min-width:0;margin:0!important}
+ #board #tiles .tile .rich-editor{flex:1 1 0px!important;width:100%;height:auto!important;min-height:0!important;max-height:none;overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain;scrollbar-width:thin;padding:8px!important;touch-action:pan-y}
+ #board #tiles .tile .rich-editor:focus{border-color:#94a3b8}
+}
+@media screen and (max-width:700px){
+ #board #tiles{min-height:1200px!important}
 }
 </style><link rel="stylesheet" href="verktygsmeny.css"><script src="verktygsmeny.js" defer></script></head><body><header><div class="wrap top"><div class="brand">♫ Lärarverktyget <small>Digital klassrumstavla</small></div><details class="tool-menu"><summary>Verktyg</summary><nav aria-label="Lärarverktyg"></nav></details></div></header><main class="board" id="board"><div class="toolbar">
 <button id="updateBoard" type="button" class="secondary" hidden>Uppdatera öppnad tavla</button>

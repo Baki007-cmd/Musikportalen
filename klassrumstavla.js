@@ -71,6 +71,12 @@ endingStyle.textContent='#tiles [data-tile="ending"]{min-height:165px;height:175
 endingStyle.textContent+='#tiles [data-tile="ending"]{display:grid;grid-template-columns:auto 1fr;align-content:start;column-gap:14px}#tiles [data-tile="ending"] h2{grid-column:1;grid-row:1;align-self:center;margin:0}#tiles [data-tile="ending"] .format-bar{grid-column:2;grid-row:1;align-self:center;margin:0}#tiles [data-tile="ending"] .rich-editor{grid-column:1/-1;grid-row:2}#tiles [data-tile="ending"] .move-handle,#tiles [data-tile="ending"] .resize-handle{grid-column:1/-1}';
 endingStyle.textContent+="#tiles [data-tile=\"goals\"],#tiles [data-tile=\"activities\"]{display:grid;grid-template-columns:auto minmax(0,1fr);align-content:start;column-gap:14px}#tiles [data-tile=\"goals\"] h2,#tiles [data-tile=\"activities\"] h2{grid-column:1;grid-row:1;align-self:center;margin:0}#tiles [data-tile=\"goals\"] .format-bar,#tiles [data-tile=\"activities\"] .format-bar{grid-column:2;grid-row:1;align-self:center;margin:0;min-width:0}#tiles [data-tile=\"goals\"] .rich-editor,#tiles [data-tile=\"activities\"] .rich-editor{grid-column:1/-1;grid-row:2}#tiles [data-tile=\"goals\"] .move-handle,#tiles [data-tile=\"activities\"] .move-handle,#tiles [data-tile=\"goals\"] .resize-handle,#tiles [data-tile=\"activities\"] .resize-handle{grid-column:1/-1}";
 document.head.append(endingStyle);
+for(const tile of document.querySelectorAll("#tiles .tile")){
+ const header=document.createElement("div");
+ header.className="tile-header";
+ header.append(tile.querySelector("h2"),tile.querySelector(".move-handle"));
+ tile.prepend(header);
+}
 const baseTileIds=["goals","activities","ending"];
 let boardTitle="";
 function askBoardTitle(currentTitle=""){
@@ -191,15 +197,14 @@ const defaultPositions={
  ending:{x:2,y:45}
 };
 const isMobileBoard=()=>window.matchMedia("(max-width:700px)").matches;
-let desktopTilePositions={};
+let tilePositionCache={};
 function clamp(n,min,max){return Math.min(max,Math.max(min,n));}
 function getTilePositions(){
- if(isMobileBoard())return JSON.parse(JSON.stringify(desktopTilePositions));
  const result={};
  for(const tile of tileEls){
   const id=tile.dataset.tile;
   if(tile.hidden){
-   result[id]={...defaultPositions[id],w:id==="ending"?48:47,...desktopTilePositions[id]};
+   result[id]={...tilePositionCache[id]};
    continue;
   }
   result[id]={
@@ -209,59 +214,79 @@ function getTilePositions(){
    h:tile.offsetHeight
   };
  }
- desktopTilePositions=JSON.parse(JSON.stringify(result));
+ tilePositionCache=JSON.parse(JSON.stringify(result));
  return result;
 }
 function applyTilePositions(saved){
- desktopTilePositions=JSON.parse(JSON.stringify(saved||{}));
- tileEls.forEach(tile=>{
-  const tileId=tile.dataset.tile;
-  const p=saved?.[tileId]||{};
-  const fallback=defaultPositions[tileId]||{x:0,y:0};
-  const defaultWidth=tile.dataset.tile==="ending"?48:["goals","activities"].includes(tile.dataset.tile)?47:30;
-  const width=Number.isFinite(Number(p.w))&&Number(p.w)>0?Number(p.w):defaultWidth;
-  tile.style.width=clamp(width,18,100)+"%";
-  tile.style.height=tile.dataset.tile==="ending"&&!p.h?"175px":"";
-  if(Number.isFinite(Number(p.h))&&Number(p.h)>0)tile.style.height=clamp(Number(p.h),135,1200)+"px";
-  const x=Number.isFinite(Number(p.x))?Number(p.x):fallback.x;
-  const y=Number.isFinite(Number(p.y))?Number(p.y):fallback.y;
-  tile.style.left=clamp(x,0,Math.max(0,100-tile.offsetWidth/tiles.clientWidth*100))+"%";
-  tile.style.top=clamp(y,0,Math.max(0,100-tile.offsetHeight/tiles.clientHeight*100))+"%";
+ const previous=JSON.parse(JSON.stringify(saved||{}));
+ tilePositionCache={};
+ const canvasWidth=Math.max(1,tiles.clientWidth),canvasHeight=Math.max(200,tiles.clientHeight);
+ tileEls.forEach((tile,index)=>{
+  const id=tile.dataset.tile,p=previous[id]||{};
+  const fallback=isMobileBoard()?{x:2,y:2+index*32}:defaultPositions[id]||{x:0,y:0};
+  const defaultWidth=isMobileBoard()?96:id==="ending"?48:47;
+  const width=clamp(Number(p.w)>0?Number(p.w):defaultWidth,Math.min(240,canvasWidth)/canvasWidth*100,100);
+  const height=clamp(Number(p.h)>0?Number(p.h):id==="ending"?260:350,200,canvasHeight);
+  const x=clamp(Number.isFinite(Number(p.x))?Number(p.x):fallback.x,0,100-width);
+  const y=clamp(Number.isFinite(Number(p.y))?Number(p.y):fallback.y,0,Math.max(0,100-height/canvasHeight*100));
+  tile.style.width=width+"%";
+  tile.style.height=height+"px";
+  tile.style.left=x+"%";
+  tile.style.top=y+"%";
+  tilePositionCache[id]={x,y,w:width,h:height};
  });
 }
 function persistPositions(){try{localStorage.setItem(positionsKey,JSON.stringify(getTilePositions()));}catch{}}
 let initialPositions={};try{initialPositions=JSON.parse(localStorage.getItem(positionsKey)||"{}");}catch{}
 applyTilePositions(initialPositions);
 let gesture=null;
+function changeTile(tile,kind,rect,dx,dy){
+ if(kind==="move"){
+  tile.style.left=clamp(rect.left+dx,0,Math.max(0,tiles.clientWidth-tile.offsetWidth))/tiles.clientWidth*100+"%";
+  tile.style.top=clamp(rect.top+dy,0,Math.max(0,tiles.clientHeight-tile.offsetHeight))/tiles.clientHeight*100+"%";
+ }else{
+  const maxWidth=Math.max(1,tiles.clientWidth-rect.left);
+  tile.style.width=clamp(rect.width+dx,Math.min(240,maxWidth),maxWidth)/tiles.clientWidth*100+"%";
+  tile.style.height=clamp(rect.height+dy,200,Math.max(200,tiles.clientHeight-rect.top))+"px";
+ }
+}
+function tileRectangle(tile){
+ return {left:tile.offsetLeft,top:tile.offsetTop,width:tile.offsetWidth,height:tile.offsetHeight};
+}
 tileEls.forEach(tile=>{
  for(const [selector,kind] of [[".move-handle","move"],[".resize-handle","resize"]]){
   const handle=tile.querySelector(selector);
   if(!handle)continue;
+  handle.title=kind==="move"?"Dra eller använd piltangenterna för att flytta rutan":"Dra eller använd piltangenterna för att ändra bredd och höjd";
   handle.addEventListener("pointerdown",e=>{
-   if(!document.body.classList.contains("editing")||(e.pointerType==="mouse"&&e.button!==0))return;
+   if(gesture||(e.pointerType==="mouse"&&e.button!==0))return;
    e.preventDefault();
-   gesture={tile,kind,id:e.pointerId,x:e.clientX,y:e.clientY,left:tile.offsetLeft,top:tile.offsetTop,width:tile.offsetWidth,height:tile.offsetHeight};
+   gesture={tile,kind,id:e.pointerId,x:e.clientX,y:e.clientY,...tileRectangle(tile)};
    tile.classList.add("moving");
    handle.setPointerCapture(e.pointerId);
   });
   handle.addEventListener("pointermove",e=>{
-   if(!gesture||gesture.tile!==tile||gesture.id!==e.pointerId)return;
-   const dx=e.clientX-gesture.x,dy=e.clientY-gesture.y;
-   if(gesture.kind==="move"){
-    tile.style.left=clamp(gesture.left+dx,0,Math.max(0,tiles.clientWidth-tile.offsetWidth))/tiles.clientWidth*100+"%";
-    tile.style.top=clamp(gesture.top+dy,0,Math.max(0,tiles.clientHeight-tile.offsetHeight))/tiles.clientHeight*100+"%";
-   }else{
-    tile.style.width=clamp(gesture.width+dx,220,tiles.clientWidth-gesture.left)/tiles.clientWidth*100+"%";
-    tile.style.height=clamp(gesture.height+dy,135,Math.max(135,tiles.clientHeight-gesture.top))+"px";
-   }
+   if(!gesture||gesture.tile!==tile||gesture.id!==e.pointerId||gesture.kind!==kind)return;
+   changeTile(tile,kind,gesture,e.clientX-gesture.x,e.clientY-gesture.y);
   });
-  const finish=e=>{if(!gesture||gesture.tile!==tile||gesture.id!==e.pointerId)return;tile.classList.remove("moving");gesture=null;persistPositions();};
+  const finish=e=>{
+   if(!gesture||gesture.tile!==tile||gesture.id!==e.pointerId)return;
+   tile.classList.remove("moving");gesture=null;persistPositions();
+  };
   handle.addEventListener("pointerup",finish);
   handle.addEventListener("pointercancel",finish);
-  handle.addEventListener("lostpointercapture",()=>{if(gesture?.tile===tile){tile.classList.remove("moving");gesture=null;persistPositions();}});
+  handle.addEventListener("lostpointercapture",finish);
+  handle.addEventListener("keydown",e=>{
+   const step=e.shiftKey?30:10;
+   const directions={ArrowLeft:[-step,0],ArrowRight:[step,0],ArrowUp:[0,-step],ArrowDown:[0,step]};
+   if(!directions[e.key])return;
+   e.preventDefault();
+   changeTile(tile,kind,tileRectangle(tile),...directions[e.key]);
+   persistPositions();
+  });
  }
 });
-window.addEventListener("resize",()=>{if(isMobileBoard())return;const positions=Object.keys(desktopTilePositions).length?desktopTilePositions:getTilePositions();applyTilePositions(positions);});
+window.addEventListener("resize",()=>applyTilePositions(Object.keys(tilePositionCache).length?tilePositionCache:getTilePositions()));
 function setEditMode(enabled){
  document.body.classList.toggle("editing",enabled);
  $("editMode").textContent=enabled?"Klar – visa tavlan":"Redigera tavlan";
@@ -362,7 +387,7 @@ function setVisibleTiles(ids){
  document.querySelectorAll(".tile-toggle").forEach(button=>{
   button.setAttribute("aria-pressed",String(selected.includes(button.dataset.base)));
  });
- applyTilePositions(desktopTilePositions);
+ applyTilePositions(tilePositionCache);
  resizeTextAreas();
  updateHideToolsButton();
 }
@@ -372,7 +397,9 @@ function updateHideToolsButton(){
 document.querySelectorAll(".tile-toggle").forEach(button=>button.addEventListener("click",()=>{
  getTilePositions();
  const id=button.dataset.base,visible=getVisibleTiles();
- setVisibleTiles(visible.includes(id)?visible.filter(value=>value!==id):[...visible,id]);
+ const showing=!visible.includes(id);
+ setVisibleTiles(showing?[...visible,id]:visible.filter(value=>value!==id));
+ if(showing&&isMobileBoard())document.querySelector('#tiles [data-tile="'+id+'"]').scrollIntoView({block:"nearest"});
  persistPositions();
  persist();
 }));
@@ -539,11 +566,10 @@ function resizeTextAreas(){
  for(const id of ["goals","instructions","ending"]){
   const el=$(id);
   el.style.height="auto";
-  const minHeight=window.matchMedia("(max-width:700px)").matches?68:260;
-  el.style.height=Math.max(minHeight,el.scrollHeight+4)+"px";
+  // Fixed panel sizes keep long text inside the scrollable editor.
  }
 }
-for(const id of ["goals","instructions"])$(id).addEventListener("input",resizeTextAreas);
+for(const id of ["goals","instructions","ending"])$(id).addEventListener("input",resizeTextAreas);
 setVisibleTiles([]);
 
 // Recalculate editable content heights when switching between desktop and mobile.
