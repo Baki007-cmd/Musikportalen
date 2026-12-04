@@ -39,7 +39,7 @@ button{color:var(--green);font-weight:700;border-radius:8px;border:1px solid #b1
 .learning-legend{display:flex;flex-wrap:wrap;gap:8px 18px;list-style:none;padding:0}
 .learning-legend li{display:flex;gap:6px;align-items:center}.learning-legend .level-4{background:#0081e2}
 th.subject-heading{background:var(--subject-fill);color:var(--subject-ink,#000)}.quiet{color:var(--muted)}.legend{font-size:.88rem;color:var(--muted);margin:14px 0 0}
-.class-actions{display:flex;flex-wrap:wrap;gap:6px}.class-actions button{white-space:nowrap}.class-editor{margin-top:20px;padding:16px;border:1px solid var(--line);border-radius:12px;background:#f8faf6}.class-editor summary{cursor:pointer;font-weight:720}.class-editor form{margin-bottom:0}.class-editor .form-actions{display:flex;gap:8px;align-items:end;flex-wrap:wrap}
+.enrollment-actions{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0}.enrollment-actions button{padding:10px 16px}.enrollment-panel{margin:12px 0;padding:16px;border:1px solid var(--line);border-radius:12px;background:#f8faf6}.enrollment-panel .panel-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.enrollment-panel input[type=file]{width:100%;max-width:100%}.enrollment-panel .enrollment-form label{min-width:0}.class-actions{display:flex;flex-wrap:wrap;gap:6px}.class-actions button{white-space:nowrap}.class-editor{margin-top:20px;padding:16px;border:1px solid var(--line);border-radius:12px;background:#f8faf6}.class-editor summary{cursor:pointer;font-weight:720}.class-editor form{margin-bottom:0}.class-editor .form-actions{display:flex;gap:8px;align-items:end;flex-wrap:wrap}
 .enrollment-form{display:flex;flex-wrap:wrap;align-items:end;gap:12px;margin:12px 0}.enrollment-form label{flex:1 1 165px}
 .actions-form{display:grid;grid-template-columns:2fr 1fr 1fr auto;align-items:end;gap:10px;margin:12px 0 18px}.actions-list{list-style:none;padding:0;margin:0}.actions-list li{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:12px 0;border-top:1px solid var(--line)}.done{color:#204e42}.actions-list small{display:block;color:var(--muted);font-size:.86rem}
 dialog{max-width:min(550px,calc(100% - 24px));width:100%;border:1px solid var(--line);border-radius:16px;padding:22px;color:var(--ink)}dialog::backdrop{background:#102e2955}dialog dl{display:grid;gap:9px}dialog dt{font-weight:740}dialog dd{margin:0 0 8px}
@@ -74,7 +74,7 @@ dialog{max-width:min(550px,calc(100% - 24px));width:100%;border:1px solid var(--
  <section class="card guide" id="guide" hidden aria-labelledby="guide-title">
   <h2 id="guide-title">Så kan du presentera Klassmaster</h2>
   <ol>
-   <li>Börja i <button type="button" data-go="classes">Klasser &amp; elever</button>. Skapa en demoklass eller välj Hantera elever för en befintlig klass. Prova Registrera fiktiv elev eller Importera klasslista.</li>
+   <li>Börja i <button type="button" data-go="classes">Klasser &amp; elever</button>. Skapa en demoklass eller välj Hantera elever för en befintlig klass. Prova Skapa ny elev eller Ladda upp elevlista.</li>
    <li>Öppna <button type="button" data-go="learning">Generell kunskapsuppföljning</button>. Välj Ämneslärare · Musik och fyll i en nivå för november. Klicka på Se alla ämnen för att se ändringen i klassens översikt. Prova sedan att växla till Mentor.</li>
    <li>Gå till <button type="button" data-go="attendance">Frånvaro HT-26</button> och jämför oktober med november. Visa <button type="button" data-go="springAttendance">Frånvaro VT-27</button> för att se vårterminen.</li>
    <li>Öppna <button type="button" data-go="incidents">Utvisning</button> och växla mellan undervisande lärare, mottagare och mentor.</li>
@@ -359,13 +359,15 @@ function readClassList(xlsx,bytes,isCsv,students) {
 }
 
 function classListImport() {
- const panel = create("details",null,{class:"reference",id:"class-list-import"});
- panel.append(create("summary","Importera klasslista"));
+ const panel = create("section",null,{class:"enrollment-panel",id:"class-list-import","aria-labelledby":"class-upload-heading",hidden:""});
+ const heading = create("div",null,{class:"panel-head"});
+ heading.append(create("h3","Ladda upp elevlista till "+get("class-select").value,{id:"class-upload-heading"}),button("Stäng uppladdning",()=>closeEnrollmentPanel("class-list-import")));
+ panel.append(heading);
  const form = create("form",null,{class:"enrollment-form"});
  const input = create("input",null,{type:"file",accept:".xlsx,.csv",id:"class-list-file",required:""});
  const label = create("label","Excel- eller CSV-fil med påhittade namn",{for:input.id});
  label.append(input);
- const submit = create("button","Importera till vald klass",{type:"submit",class:"primary"});
+ const submit = create("button","Ladda upp till "+get("class-select").value,{type:"submit",class:"primary"});
  form.append(label,submit);
  const help = create("p","Använd kolumnerna Förnamn och Efternamn på första raden i det första bladet. Importen lägger till elever i "+get("class-select").value+".",{class:"description"});
  panel.append(help,form);
@@ -391,8 +393,7 @@ function classListImport() {
    if (incomplete) messages.push(incomplete+(incomplete === 1 ? " rad hade ofullständiga eller för långa namn." : " rader hade ofullständiga eller för långa namn."));
    if (added.length) {
     render();
-    get("class-list-import").open = true;
-    get("class-list-import").querySelector("summary").focus();
+    openEnrollmentPanel("class-list-import");
    }
    status.textContent = messages.join(" ");
   } catch (error) {
@@ -405,8 +406,10 @@ function classListImport() {
 }
 
 function studentRegistration() {
- const registration = create("details",null,{class:"reference",id:"student-registration"});
- registration.append(create("summary","Registrera fiktiv elev"));
+ const registration = create("section",null,{class:"enrollment-panel",id:"student-registration","aria-labelledby":"student-registration-heading",hidden:""});
+ const heading = create("div",null,{class:"panel-head"});
+ heading.append(create("h3","Registrera fiktiv elev",{id:"student-registration-heading"}),button("Stäng registrering",()=>closeEnrollmentPanel("student-registration")));
+ registration.append(heading);
  const form = create("form",null,{class:"enrollment-form"});
  for (const [id,labelText] of [["new-first-name","Förnamn"],["new-last-name","Efternamn"]]) {
   const label = create("label",labelText,{for:id});
@@ -429,8 +432,7 @@ function studentRegistration() {
   const name = first+" "+last;
   group().students.push(demoStudent(first,last));
   render();
-  get("student-registration").open = true;
-  get("new-first-name").focus();
+  openEnrollmentPanel("student-registration");
   status.textContent = name+" lades till i "+get("class-select").value+".";
  });
  return registration;
@@ -441,9 +443,23 @@ function syncClassOptions(selected) {
  for (const name of Object.keys(classes)) select.add(new Option(name,name));
  select.value = selected;
 }
-function openClass(name) {
+function openClass(name,panelId) {
  get("class-select").value = name;
  navigate("overview");
+ if (panelId) openEnrollmentPanel(panelId);
+}
+function openEnrollmentPanel(id) {
+ for (const panelId of ["student-registration","class-list-import"]) {
+  get(panelId).hidden = panelId !== id;
+  get(panelId+"-toggle").setAttribute("aria-expanded",String(panelId === id));
+ }
+ get(id === "class-list-import" ? "class-list-file" : "new-first-name").focus();
+}
+function closeEnrollmentPanel(id) {
+ get(id).hidden=true;
+ const toggle=get(id+"-toggle");
+ toggle.setAttribute("aria-expanded","false");
+ toggle.focus();
 }
 function classManagement() {
  const entries = Object.entries(classes);
@@ -461,6 +477,7 @@ function classManagement() {
   const controls = create("div",null,{class:"class-actions"});
   controls.append(
    button("Hantera elever",()=>openClass(name)),
+   button("Ladda upp elevlista",()=>openClass(name,"class-list-import")),
    button("Redigera",()=>{
     editingClass=name;
     render();
@@ -469,7 +486,8 @@ function classManagement() {
    })
   );
   controls.querySelectorAll("button")[0].setAttribute("aria-label","Hantera elever i "+name);
-  controls.querySelectorAll("button")[1].setAttribute("aria-label","Redigera "+name);
+  controls.querySelectorAll("button")[1].setAttribute("aria-label","Ladda upp elevlista till "+name);
+  controls.querySelectorAll("button")[2].setAttribute("aria-label","Redigera "+name);
   return [name,entry.year,String(entry.students.length),entry.mentor || "Ej angiven",controls];
  }));
  content.append(metrics,classTable,classEditor(),create("p","Använd bara påhittade klasser, lärare och elever. Ändringar i demon finns kvar tills sidan laddas om.",{class:"legend"}));
@@ -539,8 +557,7 @@ function classEditor() {
    status.textContent=name+" uppdaterades.";
   } else {
    navigate("overview");
-   get("student-registration").open=true;
-   get("new-first-name").focus();
+   openEnrollmentPanel("student-registration");
    status.textContent=name+" skapades. Lägg till en fiktiv elev eller importera en klasslista.";
   }
  });
@@ -559,8 +576,17 @@ function overview() {
   metric.append(create("strong",String(number)),document.createTextNode(label));
   metrics.append(metric);
  }
- content.append(button("← Alla klasser",()=>navigate("classes")),create("p",get("class-select").value+" · "+group().year+" · "+group().mentor,{class:"quiet"}),metrics,studentRegistration(),classListImport(),
-  table(["Elev","Frånvaro i november","Uppföljning"],group().students.map(s=>[studentButton(s),s.absence.autumn[3].percent ? s.absence.autumn[3].percent+" %" : "Ej ifyllt",s.followup])));
+ const enrollmentActions=create("div",null,{class:"enrollment-actions","aria-label":"Registrera elever"});
+ for (const [id,labelText] of [["student-registration","＋ Skapa ny elev"],["class-list-import","↑ Ladda upp elevlista"]]) {
+  const control=button(labelText,()=>openEnrollmentPanel(id),"primary");
+  control.id=id+"-toggle";
+  control.setAttribute("aria-controls",id);
+  control.setAttribute("aria-expanded","false");
+  enrollmentActions.append(control);
+ }
+ content.append(button("← Alla klasser",()=>navigate("classes")),create("p",get("class-select").value+" · "+group().year+" · "+group().mentor,{class:"quiet"}),metrics,
+  table(["Elev","Frånvaro i november","Uppföljning"],group().students.map(s=>[studentButton(s),s.absence.autumn[3].percent ? s.absence.autumn[3].percent+" %" : "Ej ifyllt",s.followup])),
+  enrollmentActions,studentRegistration(),classListImport());
 }
 function demoSelect(labelText, id, options, value, onChange) {
  const label = create("label",labelText,{for:id});
