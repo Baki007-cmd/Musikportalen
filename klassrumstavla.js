@@ -57,9 +57,10 @@ $("timerStart").onclick=()=>{
 $("timerPause").onclick=stopTimer;
 $("timerReset").onclick=()=>{stopTimer();setMinutes();};
 function setEditor(id,html,plain){const el=$(id);if(typeof html!=="string"){el.innerText=plain||"";return;}const t=document.createElement("template");t.innerHTML=html;const allowed=new Set(["B","STRONG","I","EM","U","UL","OL","LI","P","DIV","BR","SPAN"]);function clean(root){for(const n of [...root.childNodes]){if(n.nodeType===1){clean(n);if(!allowed.has(n.tagName)){n.replaceWith(...n.childNodes);continue;}const size=n.style.fontSize;for(const a of [...n.attributes])n.removeAttribute(a.name);if(n.tagName==="SPAN"&&["16px","20px","24px","28px","32px","40px"].includes(size))n.style.fontSize=size;}else if(n.nodeType!==3)n.remove();}}clean(t.content);el.innerHTML=t.innerHTML;}
-function persist(){try{localStorage.setItem(key,JSON.stringify({boardTitle,goals:$("goals").innerText,instructions:$("instructions").innerText,goalsHtml:$("goals").innerHTML,instructionsHtml:$("instructions").innerHTML,ending:$("ending").innerText,endingHtml:$("ending").innerHTML,light:document.querySelector(".light.active")?.dataset.light}));}catch{}}
+function persist(){try{localStorage.setItem(key,JSON.stringify({boardTitle,goals:$("goals").innerText,instructions:$("instructions").innerText,goalsHtml:$("goals").innerHTML,instructionsHtml:$("instructions").innerHTML,ending:$("ending").innerText,endingHtml:$("ending").innerHTML,visibleTiles:getVisibleTiles(),light:document.querySelector(".light.active")?.dataset.light}));}catch{}}
 const endingTile=document.querySelector('[data-tile="activities"]').cloneNode(true);
 endingTile.dataset.tile="ending";
+endingTile.id="endingTile";
 endingTile.querySelector("h2").textContent="AVSLUT";
 endingTile.querySelector(".move-handle").setAttribute("aria-label","Flytta AVSLUT");
 const endingEditor=endingTile.querySelector(".rich-editor");
@@ -70,12 +71,14 @@ endingStyle.textContent='#tiles [data-tile="ending"]{min-height:165px;height:175
 endingStyle.textContent+='#tiles [data-tile="ending"]{display:grid;grid-template-columns:auto 1fr;align-content:start;column-gap:14px}#tiles [data-tile="ending"] h2{grid-column:1;grid-row:1;align-self:center;margin:0}#tiles [data-tile="ending"] .format-bar{grid-column:2;grid-row:1;align-self:center;margin:0}#tiles [data-tile="ending"] .rich-editor{grid-column:1/-1;grid-row:2}#tiles [data-tile="ending"] .move-handle,#tiles [data-tile="ending"] .resize-handle{grid-column:1/-1}';
 endingStyle.textContent+="#tiles [data-tile=\"goals\"],#tiles [data-tile=\"activities\"]{display:grid;grid-template-columns:auto minmax(0,1fr);align-content:start;column-gap:14px}#tiles [data-tile=\"goals\"] h2,#tiles [data-tile=\"activities\"] h2{grid-column:1;grid-row:1;align-self:center;margin:0}#tiles [data-tile=\"goals\"] .format-bar,#tiles [data-tile=\"activities\"] .format-bar{grid-column:2;grid-row:1;align-self:center;margin:0;min-width:0}#tiles [data-tile=\"goals\"] .rich-editor,#tiles [data-tile=\"activities\"] .rich-editor{grid-column:1/-1;grid-row:2}#tiles [data-tile=\"goals\"] .move-handle,#tiles [data-tile=\"activities\"] .move-handle,#tiles [data-tile=\"goals\"] .resize-handle,#tiles [data-tile=\"activities\"] .resize-handle{grid-column:1/-1}";
 document.head.append(endingStyle);
+const baseTileIds=["goals","activities","ending"];
+let initialVisibleTiles=[...baseTileIds];
 let boardTitle="";
 function askBoardTitle(currentTitle=""){
  const title=window.prompt("Skriv tavlans namn",currentTitle);
  return title===null?null:title.trim().slice(0,100);
 }
-try{const saved=JSON.parse(localStorage.getItem(key)||"{}");boardTitle=typeof saved.boardTitle==="string"?saved.boardTitle:"";setEditor("goals",saved.goalsHtml,saved.goals);setEditor("instructions",saved.instructionsHtml,saved.instructions);setEditor("ending",saved.endingHtml,saved.ending);if(saved.light)chooseLight(saved.light);}catch{}
+try{const saved=JSON.parse(localStorage.getItem(key)||"{}");boardTitle=typeof saved.boardTitle==="string"?saved.boardTitle:"";setEditor("goals",saved.goalsHtml,saved.goals);setEditor("instructions",saved.instructionsHtml,saved.instructions);setEditor("ending",saved.endingHtml,saved.ending);if(saved.light)chooseLight(saved.light);if(Array.isArray(saved.visibleTiles))initialVisibleTiles=saved.visibleTiles;}catch{}
 for(const id of ["goals","instructions","ending"]){$(id).addEventListener("input",persist);$(id).addEventListener("paste",e=>{e.preventDefault();document.execCommand("insertText",false,e.clipboardData.getData("text/plain"));});}
 function chooseLight(value){document.querySelectorAll(".light").forEach(b=>b.classList.toggle("active",b.dataset.light===value));$("lightLabel").textContent=({red:"Röd – tyst arbete",yellow:"Gul – låg samtalsnivå",green:"Grön – samarbete"})[value]||"";}
 document.querySelectorAll(".light").forEach(b=>b.onclick=()=>{chooseLight(b.dataset.light);persist();});
@@ -129,8 +132,8 @@ const titledTiles=document.querySelectorAll("#tiles [data-tile], #floatingMetron
 function getTileTitles(){const titles={};titledTiles.forEach(tile=>{titles[tile.dataset.tile]=tile.querySelector("h2")?.textContent||"";});return titles;}
 function restoreTileTitles(titles){titledTiles.forEach(tile=>{const title=tile.querySelector("h2");if(title)title.textContent=typeof titles?.[tile.dataset.tile]==="string"&&titles[tile.dataset.tile].trim()?titles[tile.dataset.tile].trim():defaultTileTitles[tile.dataset.tile];});}
 const defaultTileTitles={};titledTiles.forEach(tile=>{defaultTileTitles[tile.dataset.tile]=tile.querySelector("h2")?.textContent||"";const button=document.createElement("button");button.type="button";button.className="rename-tile";button.textContent="Byt rubrik";button.title="Ändra namnet på denna ruta";button.addEventListener("click",()=>{const heading=tile.querySelector("h2");const next=prompt("Nytt namn på rutan:",heading.textContent);if(next===null)return;const name=next.trim().slice(0,70);if(name)heading.textContent=name;});tile.querySelector("h2")?.after(button);});
-function boardSnapshot(){return {tileTitles:getTileTitles(),...boardSchedule,background:$("background").value,goals:$("goals").innerText,instructions:$("instructions").innerText,goalsHtml:$("goals").innerHTML,instructionsHtml:$("instructions").innerHTML,ending:$("ending").innerText,endingHtml:$("ending").innerHTML,light:document.querySelector(".light.active")?.dataset.light||"green",minutes:Number($("minutes").value)||10,remaining,timerDuration,bpm:Number($("bpm").value)||80,tilePositions:getTilePositions(),visibleExtras:getVisibleExtras()};}
-function restoreBoard(data){restoreTileTitles(data.tileTitles);boardSchedule={grade:data.grade,day:data.day,lessonTime:data.lessonTime};stopTimer();stopMetro();setBackground(data.background||"blue");setEditor("goals",data.goalsHtml,data.goals);setEditor("instructions",data.instructionsHtml,data.instructions);setEditor("ending",data.endingHtml,data.ending);chooseLight(["red","yellow","green"].includes(data.light)?data.light:"green");$("minutes").value=Math.max(1,Math.min(180,Number(data.minutes)||10));remaining=Math.max(0,Math.min(10800,Number.isFinite(Number(data.remaining))?Number(data.remaining):600));timerDuration=Math.max(remaining,Math.round(clamp(Number(data.timerDuration)||Number($("minutes").value)*60,60,10800)));$("bpm").value=Math.max(40,Math.min(220,Number(data.bpm)||80));display();persist();applyTilePositions(data.tilePositions||{});persistPositions();setVisibleExtras(Array.isArray(data.visibleExtras)?data.visibleExtras:[]);resizeTextAreas();}
+function boardSnapshot(){return {tileTitles:getTileTitles(),...boardSchedule,background:$("background").value,goals:$("goals").innerText,instructions:$("instructions").innerText,goalsHtml:$("goals").innerHTML,instructionsHtml:$("instructions").innerHTML,ending:$("ending").innerText,endingHtml:$("ending").innerHTML,light:document.querySelector(".light.active")?.dataset.light||"green",minutes:Number($("minutes").value)||10,remaining,timerDuration,bpm:Number($("bpm").value)||80,tilePositions:getTilePositions(),visibleTiles:getVisibleTiles(),visibleExtras:getVisibleExtras()};}
+function restoreBoard(data){restoreTileTitles(data.tileTitles);boardSchedule={grade:data.grade,day:data.day,lessonTime:data.lessonTime};stopTimer();stopMetro();setBackground(data.background||"blue");setEditor("goals",data.goalsHtml,data.goals);setEditor("instructions",data.instructionsHtml,data.instructions);setEditor("ending",data.endingHtml,data.ending);chooseLight(["red","yellow","green"].includes(data.light)?data.light:"green");$("minutes").value=Math.max(1,Math.min(180,Number(data.minutes)||10));remaining=Math.max(0,Math.min(10800,Number.isFinite(Number(data.remaining))?Number(data.remaining):600));timerDuration=Math.max(remaining,Math.round(clamp(Number(data.timerDuration)||Number($("minutes").value)*60,60,10800)));$("bpm").value=Math.max(40,Math.min(220,Number(data.bpm)||80));display();applyTilePositions(data.tilePositions||{});setVisibleTiles(data.visibleTiles);persist();persistPositions();setVisibleExtras(Array.isArray(data.visibleExtras)?data.visibleExtras:[]);resizeTextAreas();}
 async function listBoards(){const {data,error}=await cloudClient.from("classroom_boards").select("id,title,content,updated_at").eq("owner_id",cloudUser.id).order("updated_at",{ascending:false});if(error)throw error;const root=$("savedBoards");root.replaceChildren();const filtered=data||[];if(!filtered.length)root.textContent="Du har inga sparade tavlor ännu.";for(const item of filtered){const open=document.createElement("button");open.textContent="Öppna: "+item.title+" ("+[item.content?.day,item.content?.grade?"åk "+item.content.grade:"",item.content?.lessonTime].filter(Boolean).join(", ")+")";open.onclick=()=>{openedBoardId=item.id;boardTitle=item.title;restoreBoard(item.content||{});$("updateBoard").hidden=false;boardStatus("Tavlan öppnad. Välj Uppdatera öppnad tavla för att ändra originalet eller Spara som ny tavla för en kopia.");};const remove=document.createElement("button");remove.className="secondary";remove.textContent="Ta bort";remove.onclick=async()=>{if(!confirm("Ta bort den sparade klassrumstavlan?"))return;const {error}=await cloudClient.from("classroom_boards").delete().eq("id",item.id).eq("owner_id",cloudUser.id);if(error){boardStatus(error.message);return;}if(openedBoardId===item.id){openedBoardId=null;$("updateBoard").hidden=true;}await listBoards();boardStatus("Tavlan togs bort.");};root.append(open,remove);}}
 async function saveBoardCopy(updateExisting){
  if(!cloudUser){boardStatus("Logga in för att spara.");return;}
@@ -187,12 +190,19 @@ function clamp(n,min,max){return Math.min(max,Math.max(min,n));}
 function getTilePositions(){
  if(isMobileBoard())return JSON.parse(JSON.stringify(desktopTilePositions));
  const result={};
- for(const tile of tileEls)result[tile.dataset.tile]={
-  x:+(tile.offsetLeft/tiles.clientWidth*100).toFixed(3),
-  y:+(tile.offsetTop/tiles.clientHeight*100).toFixed(3),
-  w:+(tile.offsetWidth/tiles.clientWidth*100).toFixed(3),
-  h:tile.offsetHeight
- };
+ for(const tile of tileEls){
+  const id=tile.dataset.tile;
+  if(tile.hidden){
+   result[id]={...defaultPositions[id],w:id==="ending"?48:47,...desktopTilePositions[id]};
+   continue;
+  }
+  result[id]={
+   x:+(tile.offsetLeft/tiles.clientWidth*100).toFixed(3),
+   y:+(tile.offsetTop/tiles.clientHeight*100).toFixed(3),
+   w:+(tile.offsetWidth/tiles.clientWidth*100).toFixed(3),
+   h:tile.offsetHeight
+  };
+ }
  desktopTilePositions=JSON.parse(JSON.stringify(result));
  return result;
 }
@@ -215,7 +225,7 @@ function applyTilePositions(saved){
 }
 function persistPositions(){try{localStorage.setItem(positionsKey,JSON.stringify(getTilePositions()));}catch{}}
 let initialPositions={};try{initialPositions=JSON.parse(localStorage.getItem(positionsKey)||"{}");}catch{}
-applyTilePositions({});
+applyTilePositions(initialPositions);
 let gesture=null;
 tileEls.forEach(tile=>{
  for(const [selector,kind] of [[".move-handle","move"],[".resize-handle","resize"]]){
@@ -336,6 +346,25 @@ function setupToolView(select,analog,digital,tool,storageKey){
 setupToolView(clockView,clockFace,$("digitalClock"),floatingTools.clock,"musikportalen-floating-clock-view");
 setupToolView($("timerView"),timerFace,countdown,floatingTools.timer,"musikportalen-floating-timer-view");
 setupToolView($("metroView"),metroFace,$("beat"),floatingTools.metronome,"musikportalen-floating-metronome-view");
+function getVisibleTiles(){
+ return baseTileIds.filter(id=>!document.querySelector('#tiles [data-tile="'+id+'"]').hidden);
+}
+function setVisibleTiles(ids){
+ const selected=Array.isArray(ids)?ids:baseTileIds;
+ for(const tile of tileEls)tile.hidden=!selected.includes(tile.dataset.tile);
+ document.querySelectorAll(".tile-toggle").forEach(button=>{
+  button.setAttribute("aria-pressed",String(selected.includes(button.dataset.base)));
+ });
+ applyTilePositions(desktopTilePositions);
+ resizeTextAreas();
+}
+document.querySelectorAll(".tile-toggle").forEach(button=>button.addEventListener("click",()=>{
+ getTilePositions();
+ const id=button.dataset.base,visible=getVisibleTiles();
+ setVisibleTiles(visible.includes(id)?visible.filter(value=>value!==id):[...visible,id]);
+ persistPositions();
+ persist();
+}));
 const extraIds=Object.keys(floatingTools);
 const extrasKey="musikportalen-visible-extras";
 function getVisibleExtras(){return extraIds.filter(id=>!floatingTools[id].panel.hidden);}
@@ -498,7 +527,7 @@ function resizeTextAreas(){
  }
 }
 for(const id of ["goals","instructions"])$(id).addEventListener("input",resizeTextAreas);
-resizeTextAreas();
+setVisibleTiles(initialVisibleTiles);
 
 // Recalculate editable content heights when switching between desktop and mobile.
 window.addEventListener("resize",resizeTextAreas);
