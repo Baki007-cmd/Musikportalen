@@ -39,6 +39,7 @@ button{color:var(--green);font-weight:700;border-radius:8px;border:1px solid #b1
 .learning-legend{display:flex;flex-wrap:wrap;gap:8px 18px;list-style:none;padding:0}
 .learning-legend li{display:flex;gap:6px;align-items:center}.learning-legend .level-4{background:#0081e2}
 th.subject-heading{background:var(--subject-fill);color:var(--subject-ink,#000)}.quiet{color:var(--muted)}.legend{font-size:.88rem;color:var(--muted);margin:14px 0 0}
+.class-actions{display:flex;flex-wrap:wrap;gap:6px}.class-actions button{white-space:nowrap}.class-editor{margin-top:20px;padding:16px;border:1px solid var(--line);border-radius:12px;background:#f8faf6}.class-editor summary{cursor:pointer;font-weight:720}.class-editor form{margin-bottom:0}.class-editor .form-actions{display:flex;gap:8px;align-items:end;flex-wrap:wrap}
 .enrollment-form{display:flex;flex-wrap:wrap;align-items:end;gap:12px;margin:12px 0}.enrollment-form label{flex:1 1 165px}
 .actions-form{display:grid;grid-template-columns:2fr 1fr 1fr auto;align-items:end;gap:10px;margin:12px 0 18px}.actions-list{list-style:none;padding:0;margin:0}.actions-list li{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:12px 0;border-top:1px solid var(--line)}.done{color:#204e42}.actions-list small{display:block;color:var(--muted);font-size:.86rem}
 dialog{max-width:min(550px,calc(100% - 24px));width:100%;border:1px solid var(--line);border-radius:16px;padding:22px;color:var(--ink)}dialog::backdrop{background:#102e2955}dialog dl{display:grid;gap:9px}dialog dt{font-weight:740}dialog dd{margin:0 0 8px}
@@ -64,7 +65,7 @@ dialog{max-width:min(550px,calc(100% - 24px));width:100%;border:1px solid var(--
 <body>
 <header class="top"><div class="top-inner"><div class="brand">Klassmaster – demo <small>Lärarverktyget · Fiktiva elever</small></div><div class="top-actions"><a href="arbetsyta.html">Min arbetsyta</a><button id="guide-toggle" type="button" aria-controls="guide" aria-expanded="false">Visa presentationsguide</button></div></div></header>
 <div class="shell">
-<aside class="sidebar"><h2>Mötets delar</h2><nav id="navigation" aria-label="Mötets delar"></nav></aside>
+<aside class="sidebar"><h2>Översikt och uppföljning</h2><nav id="navigation" aria-label="Översikt och uppföljning"></nav></aside>
 <main>
  <div class="hero"><div><h1>Klassmaster – demo</h1><p>Underlag för arbetslagets elevuppföljning. Använd bara fiktiva uppgifter i demon.</p></div>
   <div class="filters"><label>Klass<select id="class-select"><option>F demo</option><option selected>4 demo</option><option>9 demo</option></select></label>
@@ -73,7 +74,7 @@ dialog{max-width:min(550px,calc(100% - 24px));width:100%;border:1px solid var(--
  <section class="card guide" id="guide" hidden aria-labelledby="guide-title">
   <h2 id="guide-title">Så kan du presentera Klassmaster</h2>
   <ol>
-   <li>Visa <button type="button" data-go="overview">Översikten</button> för 4 demo och välj mötesdatum. Prova Registrera fiktiv elev eller Importera klasslista.</li>
+   <li>Börja i <button type="button" data-go="classes">Klasser &amp; elever</button>. Skapa en demoklass eller välj Hantera elever för en befintlig klass. Prova Registrera fiktiv elev eller Importera klasslista.</li>
    <li>Öppna <button type="button" data-go="learning">Generell kunskapsuppföljning</button>. Välj Ämneslärare · Musik och fyll i en nivå för november. Klicka på Se alla ämnen för att se ändringen i klassens översikt. Prova sedan att växla till Mentor.</li>
    <li>Gå till <button type="button" data-go="attendance">Frånvaro HT-26</button> och jämför oktober med november. Visa <button type="button" data-go="springAttendance">Frånvaro VT-27</button> för att se vårterminen.</li>
    <li>Öppna <button type="button" data-go="incidents">Utvisning</button> och växla mellan undervisande lärare, mottagare och mentor.</li>
@@ -93,7 +94,7 @@ dialog{max-width:min(550px,calc(100% - 24px));width:100%;border:1px solid var(--
 <script>
 "use strict";
 const views = [
- ["overview", "Översikt"], ["learning", "Generell kunskapsuppföljning"], ["attendance", "Frånvaro HT-26"], ["springAttendance", "Frånvaro VT-27"],
+ ["classes", "Klasser & elever"], ["overview", "Elevöversikt"], ["learning", "Generell kunskapsuppföljning"], ["attendance", "Frånvaro HT-26"], ["springAttendance", "Frånvaro VT-27"],
  ["support", "Stöd"], ["study", "Modersmål och studiehandledning"], ["incidents", "Utvisning"], ["discipline", "Disciplinära åtgärder"], ["leave", "Ledighet"],
  ["actions", "Beslut och uppföljning"]
 ];
@@ -195,6 +196,7 @@ const recordViews = {
  }
 };
 for (const group of Object.values(classes)) {
+ group.year = "2026/2027";
  group.students = group.names.map((name,index) => ({
   name,firstName:name.split(" ")[0],lastName:name.split(" ").slice(1).join(" "),
   leaveDays:new Set(index === 3 ? [1] : []),
@@ -240,7 +242,8 @@ const group = ()=>classes[get("class-select").value];
 const date = ()=>get("meeting-date").value;
 const content = get("content");
 const status = get("status");
-let current = "overview";
+let current = "classes";
+let editingClass = null;
 let subject = "Musik";
 let role = "Musik";
 let learningOverview = false;
@@ -432,7 +435,119 @@ function studentRegistration() {
  });
  return registration;
 }
+function syncClassOptions(selected) {
+ const select = get("class-select");
+ select.replaceChildren();
+ for (const name of Object.keys(classes)) select.add(new Option(name,name));
+ select.value = selected;
+}
+function openClass(name) {
+ get("class-select").value = name;
+ navigate("overview");
+}
+function classManagement() {
+ const entries = Object.entries(classes);
+ const metrics = create("div",null,{class:"metrics"});
+ for (const [number,label] of [
+  [entries.length,"Klasser"],
+  [entries.reduce((sum,[,entry])=>sum+entry.students.length,0),"Fiktiva elever totalt"],
+  [entries.filter(([,entry])=>entry.mentor).length,"Klasser med ansvarig lärare"]
+ ]) {
+  const metric = create("div",null,{class:"metric"});
+  metric.append(create("strong",String(number)),document.createTextNode(label));
+  metrics.append(metric);
+ }
+ const classTable = table(["Klass","Läsår","Antal elever","Mentor / lärare","Hantera"],entries.map(([name,entry])=>{
+  const controls = create("div",null,{class:"class-actions"});
+  controls.append(
+   button("Hantera elever",()=>openClass(name)),
+   button("Redigera",()=>{
+    editingClass=name;
+    render();
+    get("class-editor").open=true;
+    get("class-name").focus();
+   })
+  );
+  controls.querySelectorAll("button")[0].setAttribute("aria-label","Hantera elever i "+name);
+  controls.querySelectorAll("button")[1].setAttribute("aria-label","Redigera "+name);
+  return [name,entry.year,String(entry.students.length),entry.mentor || "Ej angiven",controls];
+ }));
+ content.append(metrics,classTable,classEditor(),create("p","Använd bara påhittade klasser, lärare och elever. Ändringar i demon finns kvar tills sidan laddas om.",{class:"legend"}));
+}
+function classEditor() {
+ const original = editingClass;
+ const entry = original ? classes[original] : null;
+ const panel = create("details",null,{class:"class-editor",id:"class-editor"});
+ panel.open = Boolean(entry);
+ panel.append(create("summary",entry ? "Redigera klass" : "＋ Skapa ny klass"));
+ const form = create("form",null,{class:"enrollment-form"});
+ for (const [id,labelText,value,limit] of [
+  ["class-name","Klassnamn",original?.replace(/\s+demo$/i,"") || "",50],
+  ["class-year","Läsår",entry?.year || "2026/2027",20],
+  ["class-mentor","Mentor / ansvarig lärare",entry?.mentor || "",150]
+ ]) {
+  const label = create("label",labelText,{for:id});
+  const input = create("input",null,{id,type:"text",maxlength:String(limit),required:"",autocomplete:"off"});
+  input.value=value;
+  if (id === "class-name") input.placeholder="Till exempel 5A";
+  if (id === "class-mentor") input.placeholder="Fiktiv lärare";
+  label.append(input);
+  form.append(label);
+ }
+ const controls = create("div",null,{class:"form-actions"});
+ controls.append(create("button",entry ? "Spara ändringar" : "Skapa klass",{type:"submit",class:"primary"}));
+ if (entry) controls.append(button("Avbryt",()=>{
+  editingClass=null;
+  render();
+  get("class-editor").querySelector("summary").focus();
+ }));
+ form.append(controls);
+ panel.append(create("p","Klassnamnet får märkningen demo. Ange flera ansvariga lärare med kommatecken.",{class:"description"}),form);
+ form.addEventListener("submit",event=>{
+  event.preventDefault();
+  const baseName=cleanName(get("class-name").value).replace(/\s+demo$/i,"");
+  const year=cleanName(get("class-year").value);
+  const mentor=cleanName(get("class-mentor").value);
+  if (!baseName || !year || !mentor) {
+   status.textContent="Fyll i klassnamn, läsår och ansvarig lärare.";
+   return;
+  }
+  const name=baseName+" demo";
+  if (Object.keys(classes).some(key=>key!==original && key.toLocaleLowerCase("sv")===name.toLocaleLowerCase("sv"))) {
+   status.textContent="Det finns redan en klass med det namnet. Välj ett annat klassnamn.";
+   get("class-name").focus();
+   return;
+  }
+  if (entry) {
+   entry.year=year;
+   entry.mentor=mentor;
+   if (name!==original) {
+    delete classes[original];
+    classes[name]=entry;
+   }
+  } else {
+   classes[name]={mentor,year,students:[],actions:{"2026-12-01":[]},
+    incidents:[{student:""}],discipline:[{student:""}],study:[{student:""}],
+    selectedRecord:{incidents:0,discipline:0,study:0}};
+  }
+  const selected=get("class-select").value;
+  syncClassOptions(entry && selected!==original ? selected : name);
+  editingClass=null;
+  if (entry) {
+   render();
+   get("class-editor").querySelector("summary").focus();
+   status.textContent=name+" uppdaterades.";
+  } else {
+   navigate("overview");
+   get("student-registration").open=true;
+   get("new-first-name").focus();
+   status.textContent=name+" skapades. Lägg till en fiktiv elev eller importera en klasslista.";
+  }
+ });
+ return panel;
+}
 function overview() {
+ if (!group().students.length) content.append(create("p","Klassen har inga elever ännu. Registrera en fiktiv elev eller importera en klasslista.",{class:"description"}));
  const metrics = create("div",null,{class:"metrics"});
  const summaries = [
   [group().students.length,"Fiktiva elever"],
@@ -444,7 +559,7 @@ function overview() {
   metric.append(create("strong",String(number)),document.createTextNode(label));
   metrics.append(metric);
  }
- content.append(create("p",group().mentor,{class:"quiet"}),metrics,studentRegistration(),classListImport(),
+ content.append(button("← Alla klasser",()=>navigate("classes")),create("p",get("class-select").value+" · "+group().year+" · "+group().mentor,{class:"quiet"}),metrics,studentRegistration(),classListImport(),
   table(["Elev","Frånvaro i november","Uppföljning"],group().students.map(s=>[studentButton(s),s.absence.autumn[3].percent ? s.absence.autumn[3].percent+" %" : "Ej ifyllt",s.followup])));
 }
 function demoSelect(labelText, id, options, value, onChange) {
@@ -582,6 +697,10 @@ function attendanceView(term) {
  content.append(controls,guide,form);
 }
 function support() {
+ if (!group().names) {
+  content.append(create("p","Inga stödinsatser är registrerade för den här demoklassen.",{class:"quiet"}));
+  return;
+ }
  const students=group().students;
  content.append(table(["Elev","Typ av stöd","Planerad uppföljning"],[
   [studentButton(students[1]),"Enskilt stöd","Arbetslaget följer upp upplägget nästa möte"],
@@ -775,8 +894,9 @@ function actionsView() {
  drawList();
  content.append(form,list,create("p","Demons ändringar finns kvar tills sidan laddas om.",{class:"legend"}));
 }
-const renderers = {overview,learning,attendance:()=>attendanceView("autumn"),springAttendance:()=>attendanceView("spring"),support,study:()=>recordView("study"),incidents:()=>recordView("incidents"),discipline:()=>recordView("discipline"),leave,actions:actionsView};
+const renderers = {classes:classManagement,overview,learning,attendance:()=>attendanceView("autumn"),springAttendance:()=>attendanceView("spring"),support,study:()=>recordView("study"),incidents:()=>recordView("incidents"),discipline:()=>recordView("discipline"),leave,actions:actionsView};
 const descriptions = {
+ classes:"Se alla demoklasser, elevantal och ansvariga lärare. Skapa eller redigera en klass och välj Hantera elever för registrering och klassimport.",
  overview:"Välj en elev för att se en kort sammanställning.",
  learning:"Alla ämneslärare kan se klassens sammanställning och fylla i sitt eget ämne. Prova en fiktiv roll och välj månad.",
  attendance:"Välj en månad från augusti till december och följ upp de fiktiva elevernas frånvaro.",
@@ -798,13 +918,17 @@ function reportValue(field) {
 
 function activeReport() {
  const title = get("section-title").textContent;
- const context = ["Klass "+get("class-select").value];
- if (date()) context.push("Mötesdatum "+date());
+ const context = current === "classes" ? ["Alla demoklasser"] : ["Klass "+get("class-select").value];
+ if (date() && current !== "classes") context.push("Mötesdatum "+date());
  const visibleMonth = get("learning-month") || get("attendance-month");
  if (visibleMonth) context.push(visibleMonth.selectedOptions[0].textContent);
  if (current === "learning") context.push(role === "mentor" || learningOverview ? "Alla ämnen" : subject);
 
  const sections = [];
+ if (current === "classes") {
+  sections.push({title:"Klasser och elever",headers:["Klass","Läsår","Antal elever","Mentor / lärare"],
+   rows:Object.entries(classes).map(([name,entry])=>[name,entry.year,entry.students.length,entry.mentor])});
+ }
  if (current === "overview") {
   sections.push({title:"Klassöversikt",headers:["Mått","Värde"],rows:[
    ["Mentor",group().mentor],
@@ -814,7 +938,7 @@ function activeReport() {
    ["Beslut att följa upp",actions().filter(action=>!action.done).length]
   ]});
  }
- for (const grid of content.querySelectorAll("table")) {
+ for (const grid of current === "classes" ? [] : content.querySelectorAll("table")) {
   const headers = Array.from(grid.tHead.rows[0].cells,cell=>cell.textContent.trim());
   const rows = Array.from(grid.tBodies[0].rows,row=>Array.from(row.cells,cell=>{
    const field = cell.querySelector("input, select, textarea");
@@ -838,7 +962,7 @@ function activeReport() {
   ])});
  }
  const slug = title.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/-$/,"");
- return {title,context,sections,filename:"Klassmaster-"+slug+"-"+get("class-select").value.replace(" ","-")+(date() ? "-"+date() : "")};
+ return {title,context,sections,filename:"Klassmaster-"+slug+(current === "classes" ? "" : "-"+get("class-select").value.replace(" ","-")+(date() ? "-"+date() : ""))};
 }
 
 let spreadsheetLoader;
@@ -923,6 +1047,8 @@ function preparePrint() {
 }
 
 function render() {
+ get("class-select").closest("label").hidden = current === "classes";
+ get("meeting-date").closest("label").hidden = current === "classes";
  for (const navButton of get("navigation").querySelectorAll("button")) {
   if (navButton.dataset.view === current) navButton.setAttribute("aria-current","page");
   else navButton.removeAttribute("aria-current");
