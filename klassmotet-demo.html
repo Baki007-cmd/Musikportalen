@@ -69,14 +69,14 @@ dialog{max-width:min(550px,calc(100% - 24px));width:100%;border:1px solid var(--
 <main>
  <div class="hero"><div><h1>Klassmaster – demo</h1><p>Underlag för arbetslagets elevuppföljning. Använd bara fiktiva uppgifter i demon.</p></div>
   <div class="filters"><label>Klass<select id="class-select"><option>F demo</option><option selected>4 demo</option><option>9 demo</option></select></label>
-  <label>Mötesdatum<input type="date" id="meeting-date" value="2026-12-01" required></label></div>
+  <label>Mötesdatum<input type="date" id="meeting-date" required></label></div>
  </div>
  <section class="card guide" id="guide" hidden aria-labelledby="guide-title">
   <h2 id="guide-title">Så kan du presentera Klassmaster</h2>
   <ol>
    <li>Börja i <button type="button" data-go="classes">Klasser &amp; elever</button>. Skapa en demoklass eller välj Hantera elever för en befintlig klass. Prova Skapa ny elev eller Ladda upp elevlista.</li>
    <li>Öppna <button type="button" data-go="learning">Generell kunskapsuppföljning</button>. Välj Ämneslärare · Musik och fyll i en nivå för november. Klicka på Se alla ämnen för att se ändringen i klassens översikt. Prova sedan att växla till Mentor.</li>
-   <li>Gå till <button type="button" data-go="attendance">Frånvaro HT-26</button> och jämför oktober med november. Visa <button type="button" data-go="springAttendance">Frånvaro VT-27</button> för att se vårterminen.</li>
+   <li>Gå till <button type="button" data-go="attendance">Frånvaro HT</button> och jämför oktober med november. Visa <button type="button" data-go="springAttendance">Frånvaro VT</button> för att se vårterminen.</li>
    <li>Öppna <button type="button" data-go="incidents">Utvisning</button> och växla mellan undervisande lärare, mottagare och mentor.</li>
    <li>Öppna <button type="button" data-go="discipline">Disciplinära åtgärder</button> och växla mellan lärarens, mentorns och rektorns delar.</li>
    <li>Öppna <button type="button" data-go="study">Modersmål och studiehandledning</button> och visa de tre uppföljningsfälten.</li>
@@ -93,8 +93,28 @@ dialog{max-width:min(550px,calc(100% - 24px));width:100%;border:1px solid var(--
 <section id="print-report" aria-label="Utskrift av Klassmaster"></section>
 <script>
 "use strict";
+function calendarDate(value=new Date()) {
+ return [value.getFullYear(),String(value.getMonth()+1).padStart(2,"0"),String(value.getDate()).padStart(2,"0")].join("-");
+}
+const initialDate=calendarDate();
+document.getElementById("meeting-date").value=initialDate;
+function schoolCalendar(reference=document.getElementById("meeting-date").value || initialDate) {
+ const [year,month]=reference.split("-").map(Number);
+ // The autumn term starts the new school year in August.
+ const startYear=year-(month<8?1:0);
+ return {startYear,endYear:startYear+1,label:startYear+"/"+(startYear+1)};
+}
+function termPeriod(term,reference) {
+ const calendar=schoolCalendar(reference);
+ const code=term==="autumn"?"HT":"VT";
+ const year=term==="autumn"?calendar.startYear:calendar.endYear;
+ return {term,code,year,id:code+"-"+year,label:code+" "+year,schoolYear:calendar.label};
+}
+function attendanceRecords(student,period) {
+ return student.absence[period.id] ??= terms[period.term].map(()=>({}));
+}
 const views = [
- ["classes", "Klasser & elever"], ["overview", "Elevöversikt"], ["learning", "Generell kunskapsuppföljning"], ["attendance", "Frånvaro HT-26"], ["springAttendance", "Frånvaro VT-27"],
+ ["classes", "Klasser & elever"], ["overview", "Elevöversikt"], ["learning", "Generell kunskapsuppföljning"], ["attendance", "Frånvaro HT"], ["springAttendance", "Frånvaro VT"],
  ["support", "Stöd"], ["study", "Modersmål och studiehandledning"], ["incidents", "Utvisning"], ["discipline", "Disciplinära åtgärder"], ["leave", "Ledighet"],
  ["actions", "Beslut och uppföljning"]
 ];
@@ -196,7 +216,7 @@ const recordViews = {
  }
 };
 for (const group of Object.values(classes)) {
- group.year = "2026/2027";
+ group.year = schoolCalendar(initialDate).label;
  group.students = group.names.map((name,index) => ({
   name,firstName:name.split(" ")[0],lastName:name.split(" ").slice(1).join(" "),
   leaveDays:new Set(index === 3 ? [1] : []),
@@ -207,12 +227,12 @@ for (const group of Object.values(classes)) {
    return [subject, entries];
   })),
   absence:{
-   autumn:[
+   [termPeriod("autumn",initialDate).id]:[
     {},{}, {percent:String(autumnExamples[index][0])},
     {percent:String(autumnExamples[index][1]),count:String([1,4,1,2][index]),step:["1","3","1","2"][index],
      note:index === 1 ? "Fiktivt telefonsamtal 24 november. Mentor följer upp." : ""},{}
    ],
-   spring:[{percent:String([2,8,0,3][index]),count:String([1,3,0,1][index]),step:["1","2","","1"][index]}, {}, {}, {}, {}]
+   [termPeriod("spring",initialDate).id]:[{percent:String([2,8,0,3][index]),count:String([1,3,0,1][index]),step:["1","2","","1"][index]}, {}, {}, {}, {}]
   },
   followup:["Ingen planerad","Samtal med mentor planerat","Ingen planerad","Avstämning genomförd"][index]
  }));
@@ -286,8 +306,8 @@ function detail(student) {
   ["Kunskapsuppföljning i "+months[month].toLowerCase(), subjects
    .filter(name => student.grades[name][month] !== null)
    .map(name => name+" "+student.grades[name][month]).join(" · ") || "Inga nivåer ifyllda"],
-  ["Frånvaro", ["Oktober","November"].map((name,index)=>{
-   const percent=student.absence.autumn[index+2].percent;
+  ["Frånvaro · "+termPeriod("autumn").label, ["Oktober","November"].map((name,index)=>{
+   const percent=attendanceRecords(student,termPeriod("autumn"))[index+2].percent;
    return name+": "+(percent ? percent+" %" : "ej ifyllt");
   }).join(" · ")],
   ["Uppföljning",student.followup]
@@ -309,7 +329,7 @@ function demoStudent(firstName,lastName) {
  return {
   name:firstName+" "+lastName,firstName,lastName,leaveDays:new Set(),
   grades:Object.fromEntries(subjects.map(subject=>[subject,Array(months.length).fill(null)])),
-  absence:Object.fromEntries(Object.entries(terms).map(([term,termMonths])=>[term,termMonths.map(()=>({}))])),
+  absence:Object.fromEntries(Object.entries(terms).map(([term,termMonths])=>[termPeriod(term).id,termMonths.map(()=>({}))])),
   followup:"Ingen planerad"
  };
 }
@@ -501,7 +521,7 @@ function classEditor() {
  const form = create("form",null,{class:"enrollment-form"});
  for (const [id,labelText,value,limit] of [
   ["class-name","Klassnamn",original?.replace(/\s+demo$/i,"") || "",50],
-  ["class-year","Läsår",entry?.year || "2026/2027",20],
+  ["class-year","Läsår",entry?.year || schoolCalendar().label,20],
   ["class-mentor","Mentor / ansvarig lärare",entry?.mentor || "",150]
  ]) {
   const label = create("label",labelText,{for:id});
@@ -585,7 +605,7 @@ function overview() {
   enrollmentActions.append(control);
  }
  content.append(button("← Alla klasser",()=>navigate("classes")),create("p",get("class-select").value+" · "+group().year+" · "+group().mentor,{class:"quiet"}),metrics,
-  table(["Elev","Frånvaro i november","Uppföljning"],group().students.map(s=>[studentButton(s),s.absence.autumn[3].percent ? s.absence.autumn[3].percent+" %" : "Ej ifyllt",s.followup])),
+  table(["Elev","Frånvaro i november · "+termPeriod("autumn").label,"Uppföljning"],group().students.map(s=>{const record=attendanceRecords(s,termPeriod("autumn"))[3];return [studentButton(s),record.percent ? record.percent+" %" : "Ej ifyllt",s.followup]})),
   enrollmentActions,studentRegistration(),classListImport());
 }
 function demoSelect(labelText, id, options, value, onChange) {
@@ -679,12 +699,14 @@ function learning() {
  content.append(legend);
 }
 function attendanceView(term) {
+ const period=termPeriod(term);
  const selectedMonth = attendanceMonths[term];
  const monthsForTerm = terms[term];
  const monthName = monthsForTerm[selectedMonth];
  const monthSelect = demoSelect("Månad","attendance-month",monthsForTerm.map((name,index)=>[String(index),name]),selectedMonth,value=>{attendanceMonths[term]=Number(value)});
  const controls = create("div",null,{class:"learning-controls"});
- controls.append(monthSelect);
+ controls.append(create("p",period.label+" · Läsår "+period.schoolYear,{class:"pill",id:"attendance-period"}),monthSelect);
+ const calendarHelp=create("p","Årtalet följer valt mötesdatum. Höstterminen och den följande vårterminen hör till samma läsår.",{class:"description"});
  const guide = create("details",null,{class:"reference"});
  guide.append(create("summary","Frånvarotrappans fem steg"));
  const steps = create("ol",null);
@@ -693,7 +715,7 @@ function attendanceView(term) {
  const form = create("form",null,{class:"attendance-form"});
  const inputs = [];
  const rows = group().students.map(student=>{
-  const record=student.absence[term][selectedMonth];
+  const record=attendanceRecords(student,period)[selectedMonth];
   function number(key,label,max,step) {
    const input = create("input",null,{type:"number",min:"0",max,step,"aria-label":label+", "+student.name});
    input.value = record[key] ?? "";
@@ -716,11 +738,13 @@ function attendanceView(term) {
  form.addEventListener("submit",event=>{
   event.preventDefault();
   for (const {record,percent,count,note,stage} of inputs) Object.assign(record,{
-   percent:percent.value,count:count.value,note:note.value.trim(),step:stage.value
+   percent:percent.value,count:count.value,note:note.value.trim(),step:stage.value,
+   term:period.code,year:period.year,month:term==="autumn"?selectedMonth+8:selectedMonth+1,
+   meetingDate:date() || initialDate,savedAt:new Date().toISOString()
   });
-  status.textContent="Frånvaron för "+monthName.toLowerCase()+" sparades i demon.";
+  status.textContent="Frånvaron för "+monthName.toLowerCase()+" "+period.year+" sparades i demon under "+period.label+".";
  });
- content.append(controls,guide,form);
+ content.append(controls,calendarHelp,guide,form);
 }
 function support() {
  if (!group().names) {
@@ -946,6 +970,8 @@ function activeReport() {
  const title = get("section-title").textContent;
  const context = current === "classes" ? ["Alla demoklasser"] : ["Klass "+get("class-select").value];
  if (date() && current !== "classes") context.push("Mötesdatum "+date());
+ const period=current==="attendance"?termPeriod("autumn"):current==="springAttendance"?termPeriod("spring"):null;
+ if(period)context.push("Period "+period.label,"Läsår "+period.schoolYear);
  const visibleMonth = get("learning-month") || get("attendance-month");
  if (visibleMonth) context.push(visibleMonth.selectedOptions[0].textContent);
  if (current === "learning") context.push(role === "mentor" || learningOverview ? "Alla ämnen" : subject);
@@ -988,7 +1014,8 @@ function activeReport() {
   ])});
  }
  const slug = title.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/-$/,"");
- return {title,context,sections,filename:"Klassmaster-"+slug+(current === "classes" ? "" : "-"+get("class-select").value.replace(" ","-")+(date() ? "-"+date() : ""))};
+ const periodSuffix=period?"-"+period.id+"-"+visibleMonth.selectedOptions[0].textContent.toLowerCase():"";
+ return {title,context,sections,filename:"Klassmaster-"+slug+periodSuffix+(current === "classes" ? "" : "-"+get("class-select").value.replace(" ","-")+(date() ? "-"+date() : ""))};
 }
 
 let spreadsheetLoader;
