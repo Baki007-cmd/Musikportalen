@@ -1,4 +1,21 @@
-"use strict";const $=id=>document.getElementById(id);const key="musikportalen-board-v1";const bgKey="musikportalen-board-background";function setBackground(value){const allowed=["blue","staff","white","green","dark"];const choice=allowed.includes(value)?value:"blue";document.body.dataset.bg=choice;$("board").dataset.bg=choice;$("background").value=choice;try{localStorage.setItem(bgKey,choice);}catch{}}try{setBackground(localStorage.getItem(bgKey)||"blue");}catch{setBackground("blue");}$("background").addEventListener("change",e=>setBackground(e.target.value));let timer=null,remaining=600,running=false,metro=null,audio=null,beat=0;
+"use strict";const $=id=>document.getElementById(id);const key="musikportalen-board-v1";const bgKey="musikportalen-board-background";function setBackground(value){const allowed=["blue","staff","white","green","dark"];const choice=allowed.includes(value)?value:"blue";document.body.dataset.bg=choice;$("board").dataset.bg=choice;$("background").value=choice;try{localStorage.setItem(bgKey,choice);}catch{}}try{setBackground(localStorage.getItem(bgKey)||"blue");}catch{setBackground("blue");}const backgroundToggle=$("backgroundToggle"),backgroundOptions=$("backgroundOptions");
+function showBackgroundOptions(show){
+ backgroundOptions.hidden=!show;
+ backgroundToggle.setAttribute("aria-expanded",String(show));
+ if(show)$("background").focus();
+}
+backgroundToggle.addEventListener("click",()=>showBackgroundOptions(backgroundOptions.hidden));
+$("background").addEventListener("change",e=>{
+ setBackground(e.target.value);
+ showBackgroundOptions(false);
+ backgroundToggle.focus();
+});
+backgroundOptions.addEventListener("keydown",e=>{
+ if(e.key!=="Escape")return;
+ e.preventDefault();
+ showBackgroundOptions(false);
+ backgroundToggle.focus();
+});let timer=null,remaining=600,running=false,metro=null,audio=null,beat=0;
 const clockFace=$("clockFace"),clockView=$("clockView");
 const clockHands=[$("hourHand"),$("minuteHand"),$("secondHand")];
 const timeFormat=new Intl.DateTimeFormat("sv-SE",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
