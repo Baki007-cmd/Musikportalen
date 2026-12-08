@@ -12,6 +12,7 @@ if (menu) {
   ["Klassmaster – demo", "klassmotet-demo.html"],
   ["Lektionsplanering", "mina-planeringar.html"],
   ["Musikövningar", "ovningar.html"],
+  ["Gitarrverkstaden", "gitarrverkstaden.html"],
   ["Undervisningsmaterial", "undervisningsmaterial.html"],
   ["Fler lärarverktyg", "fler-lararverktyg.html"],
   ["Resultatuppföljning", "resultatuppfoljning-demo.html"]
