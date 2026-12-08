@@ -16,6 +16,7 @@ if (menu) {
   ["Basverkstaden", "basverkstaden.html"],
   ["Pianoverkstaden", "pianoverkstaden.html"],
   ["Trumverkstaden", "trumverkstaden.html"],
+  ["Låtverkstaden", "latverkstaden.html"],
   ["Undervisningsmaterial", "undervisningsmaterial.html"],
   ["Fler lärarverktyg", "fler-lararverktyg.html"],
   ["Resultatuppföljning", "resultatuppfoljning-demo.html"]
