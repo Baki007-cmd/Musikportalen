@@ -13,6 +13,7 @@ if (menu) {
   ["Lektionsplanering", "mina-planeringar.html"],
   ["Musikövningar", "ovningar.html"],
   ["Gitarrverkstaden", "gitarrverkstaden.html"],
+  ["Basverkstaden", "basverkstaden.html"],
   ["Undervisningsmaterial", "undervisningsmaterial.html"],
   ["Fler lärarverktyg", "fler-lararverktyg.html"],
   ["Resultatuppföljning", "resultatuppfoljning-demo.html"]
