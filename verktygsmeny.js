@@ -14,6 +14,7 @@ if (menu) {
   ["Musikövningar", "ovningar.html"],
   ["Gitarrverkstaden", "gitarrverkstaden.html"],
   ["Basverkstaden", "basverkstaden.html"],
+  ["Pianoverkstaden", "pianoverkstaden.html"],
   ["Undervisningsmaterial", "undervisningsmaterial.html"],
   ["Fler lärarverktyg", "fler-lararverktyg.html"],
   ["Resultatuppföljning", "resultatuppfoljning-demo.html"]
