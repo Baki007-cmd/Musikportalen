@@ -16,7 +16,10 @@
     button.textContent = [fields.title, fields.artist].filter(Boolean).join(" – ");
     button.onclick = async () => {
       const attempt = ++selection;
-      if (fields.id && !savedId) {
+      if (fields.lrclib) {
+        if (!confirm("Bekräfta att du har rätt att använda låttexten för ditt ändamål. LRCLIB:s fria API innebär inte en licens till texten.")) return;
+        fields = {...fields, lyrics: fields.plainLyrics};
+      } else if (fields.id && !savedId) {
         $("searchStatus").textContent = "Hämtar text och ackord …";
         try {
           const response = await fetch("/api/song-charts?id=" + encodeURIComponent(fields.id));
@@ -71,10 +74,25 @@
       if (!response.ok) throw Error();
       return (await response.json()).songs;
     }
-    const [charts, recordings] = await Promise.allSettled([lookup("song-charts"), lookup("song-search")]);
+    async function lyricsLookup() {
+      const response = await fetch("https://lrclib.net/api/search?q=" + encodeURIComponent(query), {signal: AbortSignal.timeout(10000)});
+      if (!response.ok) throw Error("LRCLIB kunde inte nås.");
+      const data = await response.json();
+      return Array.isArray(data) ? data.filter(s => typeof s.plainLyrics === "string" && s.plainLyrics.trim()).slice(0,20) : [];
+    }
+    const [charts, recordings, lyrics] = await Promise.allSettled([lookup("song-charts"), lookup("song-search"), lyricsLookup()]);
     if (number !== searchNumber) return;
     if (charts.status === "fulfilled") {
       for (const chart of charts.value) addResult(chart, "WorshipCommons · hämta text och ackord");
+    }
+    if (lyrics.status === "fulfilled") {
+      const seen = new Set();
+      for (const song of lyrics.value) {
+        const name = normalize(song.trackName+" "+song.artistName);
+        if (seen.has(name)) continue;
+        seen.add(name);
+        addResult({title:song.trackName,artist:song.artistName,plainLyrics:song.plainLyrics,lrclib:true}, "LRCLIB · låttext (utan ackord)");
+      }
     }
     if (recordings.status === "fulfilled") {
       const seen = new Set();
@@ -86,6 +104,7 @@
       }
     }
     const messages = [results.children.length ? results.children.length + " träffar." : "Inga träffar."];
+    if (lyrics.status === "rejected") messages.push("LRCLIB kunde inte nås.");
     if (charts.status === "rejected") messages.push("WorshipCommons kunde inte nås.");
     if (recordings.status === "rejected") messages.push("iTunes kunde inte nås.");
     $("searchStatus").textContent = messages.join(" ");
