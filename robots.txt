@@ -1,0 +1,4 @@
+User-agent: *
+Disallow: /api/
+Disallow: /admin-anvandare.html
+Sitemap: https://www.lararverktyget.se/sitemap.xml
