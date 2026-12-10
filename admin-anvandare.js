@@ -4,7 +4,7 @@ const roles={pending:"Väntar på godkännande",teacher:"Lärare",student:"Elev"
 let client,currentUser;
 async function loadUsers(){
  status.textContent="Hämtar användare…";
- const {data,error}=await client.from("portal_users").select("id,email,role,created_at").order("created_at",{ascending:false});
+ const {data,error}=await client.from("portal_users").select("id,email,role,created_at,klassmaster_access").order("created_at",{ascending:false});
  if(error)throw error;
  tbody.replaceChildren();
  for(const user of data||[]){
@@ -20,13 +20,17 @@ async function loadUsers(){
    button.addEventListener("click",async()=>{
     if(!confirm("Ändra behörighet för "+user.email+" till "+roles[select.value]+"?"))return;
     button.disabled=true;
-    const {error}=await client.from("portal_users").update({role:select.value}).eq("id",user.id);
+    const {error}=await client.from("portal_users").update({role:select.value,klassmaster_access:false}).eq("id",user.id);
     if(error){status.textContent="Kunde inte ändra behörighet: "+error.message;button.disabled=false;return;}
     try{await loadUsers();}catch(e){status.textContent=e.message;}
    });
    change.append(select);action.append(button);
   }
-  tr.append(email,role,change,action);tbody.append(tr);
+  const access=document.createElement("td");
+  if(user.role==="admin"){access.textContent="Alltid tillgång";}
+  else if(user.role!=="teacher"){access.textContent="Ingen tillgång";}
+  else {const box=document.createElement("input");box.type="checkbox";box.checked=user.klassmaster_access===true;box.setAttribute("aria-label","Klassmaster för "+user.email);box.addEventListener("change",async()=>{box.disabled=true;const {data,error}=await client.from("portal_users").update({klassmaster_access:box.checked}).eq("id",user.id).select("klassmaster_access").single();if(error){box.checked=!box.checked;status.textContent="Kunde inte spara: "+error.message;}else{box.checked=data.klassmaster_access;status.textContent="Klassmaster-behörigheten är sparad.";}box.disabled=false;});access.append(box);}
+  tr.append(email,role,change,action,access);tbody.append(tr);
  }
  status.textContent="Användarlistan är uppdaterad.";
 }
