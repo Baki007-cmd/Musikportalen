@@ -420,6 +420,8 @@ document.querySelectorAll(".tile-toggle").forEach(button=>button.addEventListene
  persistPositions();
  persist();
 }));
+for(const id of ["noise","groups","draw","image","video"]){floatingTools[id]=setupFloatingTool($("new-"+id),$("drag-"+id),$("resize-"+id),"musikportalen-new-tool-"+id,180,850);}
+let noiseStream,noiseContext,noiseFrame,noiseGeneration=0;
 const extraIds=Object.keys(floatingTools);
 const extrasKey="musikportalen-visible-extras";
 function getVisibleExtras(){return extraIds.filter(id=>!floatingTools[id].panel.hidden);}
@@ -428,6 +430,8 @@ function setVisibleExtras(ids){
  for(const id of extraIds){
   const tool=floatingTools[id];
   tool.panel.hidden=!selected.includes(id);
+  if(id==="noise"&&tool.panel.hidden)stopBoardNoise();
+  if(id==="video"&&tool.panel.hidden)$("boardVideo").pause();
   tool.fit();
  }
  try{localStorage.setItem(extrasKey,JSON.stringify(getVisibleExtras()));}catch{}
@@ -591,3 +595,15 @@ setVisibleTiles([]);
 
 // Recalculate editable content heights when switching between desktop and mobile.
 window.addEventListener("resize",resizeTextAreas);
+
+$("leftToggle").addEventListener("click",()=>{const el=$("leftTools");el.hidden=!el.hidden;$("leftToggle").setAttribute("aria-expanded",String(!el.hidden));$("leftToggle").textContent=el.hidden?"Verktyg ›":"‹ Dölj meny";});
+
+function stopBoardNoise(){noiseGeneration++;cancelAnimationFrame(noiseFrame);noiseStream?.getTracks().forEach(t=>t.stop());noiseStream=null;noiseContext?.close().catch(()=>{});noiseContext=null;$("noiseMeter").value=0;$("noiseStatus").textContent="Mikrofon avstängd.";}
+$("noiseStart").onclick=async()=>{stopBoardNoise();const generation=noiseGeneration;try{const stream=await navigator.mediaDevices.getUserMedia({audio:true});if(generation!==noiseGeneration||$("new-noise").hidden){stream.getTracks().forEach(t=>t.stop());return;}noiseStream=stream;noiseContext=new (window.AudioContext||window.webkitAudioContext)();const analyser=noiseContext.createAnalyser();noiseContext.createMediaStreamSource(stream).connect(analyser);const samples=new Float32Array(analyser.fftSize);function tick(){analyser.getFloatTimeDomainData(samples);let sum=0;for(const x of samples)sum+=x*x;$("noiseMeter").value=Math.min(100,Math.sqrt(sum/samples.length)*350);noiseFrame=requestAnimationFrame(tick);}tick();$("noiseStatus").textContent="Relativ ljudnivå – inget ljud spelas in eller skickas.";}catch(e){if(generation===noiseGeneration){stopBoardNoise();$("noiseStatus").textContent="Mikrofonen kunde inte startas.";}}};
+$("noiseStop").onclick=stopBoardNoise;
+window.addEventListener("pagehide",stopBoardNoise);
+$("groupRun").onclick=()=>{const names=$("groupNames").value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);const count=Math.min(names.length,Math.max(1,Math.min(30,Math.floor(Number($("groupCount").value)||1))));for(let i=names.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[names[i],names[j]]=[names[j],names[i]];}const groups=Array.from({length:count},()=>[]);names.forEach((name,i)=>groups[i%count].push(name));$("groupResult").replaceChildren(...groups.map((g,i)=>{const p=document.createElement("p");p.textContent="Grupp "+(i+1)+": "+g.join(", ");return p;}));};
+const drawCanvas=$("boardDraw"),drawCtx=drawCanvas.getContext("2d");let drawPointer=null;function drawPoint(e){const r=drawCanvas.getBoundingClientRect();return [(e.clientX-r.left)*drawCanvas.width/r.width,(e.clientY-r.top)*drawCanvas.height/r.height];}
+drawCanvas.addEventListener("pointerdown",e=>{if(drawPointer!==null)return;drawPointer=e.pointerId;drawCanvas.setPointerCapture(e.pointerId);drawCtx.beginPath();drawCtx.moveTo(...drawPoint(e));drawCtx.strokeStyle=$("drawColor").value;drawCtx.lineWidth=4;drawCtx.lineCap="round";});
+drawCanvas.addEventListener("pointermove",e=>{if(e.pointerId!==drawPointer)return;drawCtx.lineTo(...drawPoint(e));drawCtx.stroke();});for(const event of ["pointerup","pointercancel","lostpointercapture"])drawCanvas.addEventListener(event,e=>{if(e.pointerId===drawPointer)drawPointer=null;});$("drawClear").onclick=()=>drawCtx.clearRect(0,0,drawCanvas.width,drawCanvas.height);
+for(const [input,target] of [["boardImageInput","boardImage"],["boardVideoInput","boardVideo"]]){let url;$ (input).addEventListener("change",()=>{const file=$(input).files[0];if(!file)return;if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(file);$(target).src=url;$(target).hidden=false;});}
