@@ -24,6 +24,11 @@ if (menu) {
   link.textContent = label;
   link.href = url;
   if (url === currentPage) link.setAttribute("aria-current", "page");
+  if(url==="klassmotet-demo.html"){
+   link.hidden=true;
+   link.style.display="none";
+   window.addEventListener("load",async()=>{try{const c=await getMusikportalenSupabase();const {data:{user}}=await c.auth.getUser();if(!user)return;const {data:p}=await c.from("portal_users").select("role,klassmaster_access").eq("id",user.id).single();if(p&&(p.role==="admin"||(p.role==="teacher"&&p.klassmaster_access===true))){link.hidden=false;link.style.removeProperty("display");}}catch(e){}});
+  }
   menu.append(link);
  }
 }
