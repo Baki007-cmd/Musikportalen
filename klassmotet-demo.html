@@ -62,7 +62,7 @@ dialog{max-width:min(550px,calc(100% - 24px));width:100%;border:1px solid var(--
 }
 </style>
 </head>
-<body>
+<body hidden>
 <header class="top"><div class="top-inner"><div class="brand">Klassmaster – demo <small>Lärarverktyget · Fiktiva elever</small></div><div class="top-actions"><a href="arbetsyta.html">Min arbetsyta</a><button id="guide-toggle" type="button" aria-controls="guide" aria-expanded="false">Visa presentationsguide</button></div></div></header>
 <div class="shell">
 <aside class="sidebar"><h2>Översikt och uppföljning</h2><nav id="navigation" aria-label="Översikt och uppföljning"></nav></aside>
@@ -91,6 +91,14 @@ dialog{max-width:min(550px,calc(100% - 24px));width:100%;border:1px solid var(--
 </div>
 <dialog id="student-dialog" aria-labelledby="student-title"><h2 id="student-title"></h2><dl id="student-detail"></dl><form method="dialog"><button>Stäng</button></form></dialog>
 <section id="print-report" aria-label="Utskrift av Klassmaster"></section>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="supabase-client.js"></script>
+<script>
+(async()=>{
+try{const c=await getMusikportalenSupabase();const {data:{user}}=await c.auth.getUser();if(!user){location.replace("login.html");return;}const {data:p,error}=await c.from("portal_users").select("role,klassmaster_access").eq("id",user.id).single();if(error||!p||!(p.role==="admin"||(p.role==="teacher"&&p.klassmaster_access===true))){location.replace("arbetsyta.html");return;}document.body.hidden=false;
+}catch(e){location.replace("arbetsyta.html");}
+})();
+</script>
 <script>
 "use strict";
 function calendarDate(value=new Date()) {
