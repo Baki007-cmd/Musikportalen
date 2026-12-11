@@ -21,3 +21,14 @@ $("present").onclick=()=>{if(!session)return;$("presentation").hidden=false;docu
 function closePresentation(){$("presentation").hidden=true;document.body.classList.remove("presenting");if(document.fullscreenElement===$("presentation"))document.exitFullscreen().catch(()=>{});$("present").focus()}
 $("exitPresent").onclick=closePresentation;document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("presentation").hidden)closePresentation()});document.addEventListener("fullscreenchange",()=>{if(!document.fullscreenElement&&!$("presentation").hidden)closePresentation()});
 const presentationObserver=new MutationObserver(syncPresentation);for(const id of ["results","cloud","total","hostQuestion"])presentationObserver.observe($(id),{childList:true,subtree:true,characterData:true});
+
+const exitPanel=node("div","",$("teacher"));$("teacher").prepend(exitPanel);node("h3","Exit ticket – avsluta lektionen",exitPanel);node("p","Välj en färdig fråga eller anpassa den innan du startar.",exitPanel);
+const exitTemplates=[
+["Förståelse","Hur väl förstod du dagens lektion?","poll",["Mycket bra","Ganska bra","Lite grann","Jag behöver mer hjälp"]],
+["Lärande","Vad har du lärt dig idag?","open",[]],
+["Utmaning","Vad var svårt under dagens lektion?","open",[]],
+["Nästa steg","Vad behöver du öva mer på?","open",[]],
+["Lektionsmål","Hur väl uppnådde du dagens lektionsmål?","poll",["Helt","Till stor del","Delvis","Inte ännu"]]
+];
+for(const [label,question,mode,options] of exitTemplates){const b=makeExitButton(label);b.onclick=()=>{$("mode").value=mode;$("mode").onchange();$("question").value=question;$("options").value=options.join("\n");$("question").focus()}}
+function makeExitButton(label){return node("button",label,exitPanel)}
