@@ -4,6 +4,26 @@ let client=null,questions=[],hostId=null,studentToken=null,lastPosition=-2,hostS
 const msg=text=>$("message").textContent=text;
 const show=id=>{for(const x of ["chooser","teacher","host","student"])$(x).classList.toggle("hidden",x!==id)};
 const call=async(action,data={})=>{if(!client)client=await getMusikportalenSupabase();const {data:result,error}=await client.rpc("classroom_quiz_action",{p_action:action,p_data:data});if(error)throw Error(error.message);return result};
+let pendingAudio="",audioUploads=0;
+async function uploadAudio(file){
+ const types={"audio/mpeg":"mp3","audio/wav":"wav","audio/x-wav":"wav","audio/ogg":"ogg"};
+ if(!types[file.type]||file.size>10*1024*1024)throw Error("Välj MP3, WAV eller OGG, högst 10 MB.");
+ const {data:{user}}=await client.auth.getUser();if(!user)throw Error("Logga in först.");
+ const path=user.id+"/"+crypto.randomUUID()+"."+types[file.type];
+ const {error}=await client.storage.from("classroom-quiz-audio").upload(path,file,{contentType:file.type,upsert:false});if(error)throw Error(error.message);return path;
+}
+async function playAudio(path,player){const {data,error}=await client.storage.from("classroom-quiz-audio").createSignedUrl(path,300);if(error)throw Error(error.message);player.src=data.signedUrl;await player.play()}
+function audioEditor(parent,get,set){
+ const box=make("div","Ljudfråga (valfritt)",parent),input=document.createElement("input");input.type="file";input.accept="audio/mpeg,audio/wav,audio/x-wav,audio/ogg";box.append(input);
+ const status=make("p",get()?"Ljud bifogat":"Inget ljud bifogat",box),player=document.createElement("audio");player.controls=true;box.append(player);
+ const preview=make("button","Förhandslyssna",box);preview.type="button";preview.onclick=async()=>{try{if(get())await playAudio(get(),player)}catch(e){msg(e.message)}};
+ const remove=make("button","Ta bort ljud från frågan",box);remove.type="button";remove.onclick=()=>{set("");player.pause();player.removeAttribute("src");status.textContent="Inget ljud bifogat"};
+ input.onchange=async()=>{if(!input.files[0])return;audioUploads++;input.disabled=true;remove.disabled=true;status.textContent="Laddar upp …";try{set(await uploadAudio(input.files[0]));status.textContent="Ljud bifogat";player.pause();player.removeAttribute("src")}catch(e){status.textContent=e.message}finally{audioUploads--;input.disabled=false;remove.disabled=false;input.value=""}};
+}
+audioEditor($("questionEditor"),()=>pendingAudio,p=>pendingAudio=p);
+const hostAudio=document.createElement("audio");hostAudio.controls=true;hostAudio.hidden=true;$("hostQuestion").after(hostAudio);const hostPlay=make("button","Spela upp ljudfråga", $("host"));hostPlay.type="button";hostPlay.hidden=true;let activeAudio="",audioKey="";
+hostPlay.onclick=async()=>{try{stopQuizMusic();await playAudio(activeAudio,hostAudio)}catch(e){msg(e.message)}};
+function syncHostAudio(s){const path=s.status==="finished"?"":(s.questions?.[s.position]?.audio||questions[s.position]?.audio||"");const key=hostId+":"+s.position+":"+path;if(key!==audioKey){hostAudio.pause();hostAudio.removeAttribute("src");audioKey=key;activeAudio=path}hostAudio.hidden=hostPlay.hidden=!path;if(path)stopQuizMusic()}
 let qrPin="";function renderJoinQr(pin){if(!/^\d{6}$/.test(String(pin))||qrPin===String(pin))return;qrPin=String(pin);const link=new URL("klassrumsquiz.html",location.href);link.searchParams.set("pin",qrPin);const url=link.toString();const el=$("quizQr");el.replaceChildren();$("quizJoinLink").href=url;$("quizJoinLink").textContent="Direktlänk för elever";if(typeof QRCode==="undefined"){el.textContent="QR-biblioteket kunde inte laddas. Använd länken.";return}new QRCode(el,{text:url,width:240,height:240,colorDark:"#18233c",colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel.M})}const make=(tag,text,parent)=>{const el=document.createElement(tag);el.textContent=text;parent.append(el);return el};
 for(let i=0;i<4;i++){const label=make("label","Svarsalternativ "+(i+1),$("answerInputs"));const input=document.createElement("input");input.id="answer"+i;input.maxLength=160;input.required=true;label.append(input)}
 $("teacherMode").onclick=async()=>{try{client=await getMusikportalenSupabase();const {data:{user}}=await client.auth.getUser();if(!user)throw Error("Logga in som lärare först.");const {data:profile}=await client.from("portal_users").select("role").eq("id",user.id).single();if(!["teacher","admin"].includes(profile?.role))throw Error("Du behöver godkänd lärarbehörighet.");show("teacher");msg("");refreshSavedQuizzes().catch(e=>msg(e.message))}catch(e){msg(e.message)}};
@@ -63,7 +83,7 @@ $("lobbyMusic").onchange=()=>updateQuizMusic();
 function updateQuizMusic(){
  if(!musicEnabled||!hostState)return;
  const state=hostState;
- const mode=state.status==="finished"?"none":state.position<0?$("lobbyMusic").value:(state.questions[state.position]?.music||"none");
+ const mode=state.questions?.[state.position]?.audio||questions[state.position]?.audio?"none":state.status==="finished"?"none":state.position<0?$("lobbyMusic").value:(state.questions[state.position]?.music||"none");
  setQuizMusic(mode);
 }
 function renderQuestionList(){
@@ -86,7 +106,7 @@ function renderQuestionList(){
   for(let i=0;i<4;i++){const option=document.createElement("option");option.value=String(i);option.textContent="Alternativ "+String.fromCharCode(65+i);correctSelect.append(option)}
   correctSelect.value=String(q.correct);correctSelect.onchange=()=>{q.correct=Number(correctSelect.value)};correctLabel.append(correctSelect);
   const imageLabel=make("label","Bildadress (valfritt)",li);
-  const imageInput=document.createElement("input");imageInput.type="url";imageInput.placeholder="https://";imageInput.value=q.image||"";imageInput.oninput=()=>{q.image=imageInput.value.trim()};imageLabel.append(imageInput);addImageUpload(imageLabel,q);
+  const imageInput=document.createElement("input");imageInput.type="url";imageInput.placeholder="https://";imageInput.value=q.image||"";imageInput.oninput=()=>{q.image=imageInput.value.trim()};imageLabel.append(imageInput);addImageUpload(imageLabel,q);audioEditor(li,()=>q.audio||"",p=>q.audio=p);
   const musicLabel=make("label","Bakgrundsmusik för frågan",li);const musicSelect=document.createElement("select");musicSelect.className="music-choice";for(const [value,name] of [["none","Ingen musik"],["pulse","Spännande puls"],["arcade","Spelmusik"],["calm","Lugn musik"]]){const option=document.createElement("option");option.value=value;option.textContent=name;musicSelect.append(option)}musicSelect.value=q.music||"pulse";q.music=musicSelect.value;musicSelect.onchange=()=>{q.music=musicSelect.value};musicLabel.append(musicSelect);
   const timeLabel=make("label","Tidsgräns",li);const timeSelect=document.createElement("select");
   for(const seconds of [15,30,60,0]){const option=document.createElement("option");option.value=String(seconds);option.textContent=seconds?seconds+" sekunder":"Ingen tidsgräns";timeSelect.append(option)}
@@ -97,7 +117,7 @@ function renderQuestionList(){
  });
 }
 function validateQuestions(){
- if(!questions.length)return "Lägg till minst en fråga.";
+ if(audioUploads)return "Vänta tills ljudet laddats upp.";if(!questions.length)return "Lägg till minst en fråga.";
  for(let i=0;i<questions.length;i++){
   const q=questions[i];
   if(!q.text||q.text.trim().length<3||!Array.isArray(q.answers)||q.answers.length!==4||q.answers.some(a=>!a||!a.trim()))return "Kontrollera fråga "+(i+1)+": skriv frågan och alla fyra svar.";
@@ -107,7 +127,7 @@ function validateQuestions(){
  return "";
 }
 $("addQuestion").onclick=async()=>{
- const text=$("questionText").value.trim(),answers=[0,1,2,3].map(i=>$("answer"+i).value.trim()),correct=Number($("correct").value);
+ if(audioUploads){msg("Vänta tills ljudet laddats upp.");return} const text=$("questionText").value.trim(),answers=[0,1,2,3].map(i=>$("answer"+i).value.trim()),correct=Number($("correct").value);
  if(text.length<3||answers.some(a=>!a)){msg("Fyll i frågan och alla fyra svarsalternativ.");return}
  if(questions.length>=30){msg("Högst 30 frågor.");return}
  let image=$("questionImage").value.trim();
@@ -115,7 +135,7 @@ $("addQuestion").onclick=async()=>{
  const file=$("questionImageFile")?.files?.[0];
  if(file){$("addQuestion").disabled=true;$("questionImageStatus").textContent="Laddar upp bild …";try{image=await uploadQuizImage(file)}catch(e){msg(e.message);$("questionImageStatus").textContent=e.message;return}finally{$("addQuestion").disabled=false}}
  const seconds=Number($("questionTime").value);
- questions.push({text,answers,correct,image,seconds,music:$("questionMusic").value});
+ questions.push({text,answers,correct,image,seconds,audio:pendingAudio,music:pendingAudio?"none":$("questionMusic").value});pendingAudio="";
  $("questionImage").value="";$("questionImageFile").value="";$("questionImageStatus").textContent="";$("questionText").value="";
  for(let i=0;i<4;i++)$("answer"+i).value="";
  renderQuestionList();msg("Frågan är tillagd. Du kan redigera alla alternativ nedan.");
@@ -199,7 +219,7 @@ async function autoAdvanceTimedQuestion(state){
  }catch(e){msg("Kunde inte byta fråga automatiskt: "+e.message)}
  finally{autoAdvanceBusy=false}
 }
-async function refreshHost(){if(!hostId)return;hostState=await call("host",{id:hostId});await autoAdvanceTimedQuestion(hostState);const s=hostState;$("hostTitle").textContent=s.title;$("pin").textContent=s.pin;renderJoinQr(s.pin);$("joined").textContent=s.players.length+" deltagare";$("players").replaceChildren();for(const p of s.players)make("div","🎮 "+p.nickname,$("players")).className="lobby-player";const rank=$("liveRanking");rank.replaceChildren();if(s.position>=0){make("h3","🏆 Aktuell poängställning",rank);[...s.players].sort((a,b)=>Number(b.score||0)-Number(a.score||0)).slice(0,10).forEach((p,i)=>make("div",(i+1)+". "+p.nickname+" – "+p.score+" poäng",rank).className="score")}updateQuizMusic();$("nextQuestion").disabled=s.status==="finished";$("nextQuestion").textContent=s.position<0?"Starta första frågan":s.position>=s.questions.length-1?"Avsluta sista frågan och visa resultat":"Hoppa över väntetiden – nästa fråga";$("finishGame").disabled=s.status==="finished";renderResults(s);const container=$("hostQuestion");container.replaceChildren();if(s.position>=0){const q=s.questions[s.position];if(q.image&&/^https:\/\//i.test(q.image)){const img=document.createElement("img");img.src=q.image;img.alt="Bild till quizfrågan";img.className="quiz-image";container.append(img)}make("h2","Fråga "+(s.position+1)+" av "+s.questions.length,container);make("div",q.text,container).className="question";const answers=make("div","",container);answers.className="answers";q.answers.forEach((answer,i)=>make("button",answer,answers).disabled=true);const total=s.players.reduce((n,p)=>n+p.answers.filter(a=>a.position===s.position).length,0);make("p",total+" av "+s.players.length+" har svarat.",container);if(s.status==="finished")make("p","Rätt svar: "+q.answers[q.correct],container)}if(s.status==="finished")msg("Quizet är avslutat. Resultaten och diagrammen visas nedan.")};
+async function refreshHost(){if(!hostId)return;hostState=await call("host",{id:hostId});await autoAdvanceTimedQuestion(hostState);const s=hostState;$("hostTitle").textContent=s.title;$("pin").textContent=s.pin;renderJoinQr(s.pin);$("joined").textContent=s.players.length+" deltagare";$("players").replaceChildren();for(const p of s.players)make("div","🎮 "+p.nickname,$("players")).className="lobby-player";const rank=$("liveRanking");rank.replaceChildren();if(s.position>=0){make("h3","🏆 Aktuell poängställning",rank);[...s.players].sort((a,b)=>Number(b.score||0)-Number(a.score||0)).slice(0,10).forEach((p,i)=>make("div",(i+1)+". "+p.nickname+" – "+p.score+" poäng",rank).className="score")}updateQuizMusic();syncHostAudio(s);$("nextQuestion").disabled=s.status==="finished";$("nextQuestion").textContent=s.position<0?"Starta första frågan":s.position>=s.questions.length-1?"Avsluta sista frågan och visa resultat":"Hoppa över väntetiden – nästa fråga";$("finishGame").disabled=s.status==="finished";renderResults(s);const container=$("hostQuestion");container.replaceChildren();if(s.position>=0){const q=s.questions[s.position];if(q.image&&/^https:\/\//i.test(q.image)){const img=document.createElement("img");img.src=q.image;img.alt="Bild till quizfrågan";img.className="quiz-image";container.append(img)}make("h2","Fråga "+(s.position+1)+" av "+s.questions.length,container);make("div",q.text,container).className="question";const answers=make("div","",container);answers.className="answers";q.answers.forEach((answer,i)=>make("button",answer,answers).disabled=true);const total=s.players.reduce((n,p)=>n+p.answers.filter(a=>a.position===s.position).length,0);make("p",total+" av "+s.players.length+" har svarat.",container);if(s.status==="finished")make("p","Rätt svar: "+q.answers[q.correct],container)}if(s.status==="finished")msg("Quizet är avslutat. Resultaten och diagrammen visas nedan.")};
 $("joinGame").onclick=async()=>{try{const result=await call("join",{pin:$("joinCode").value.trim(),nickname:$("nickname").value.trim()});studentToken=result.token;$("joinGame").disabled=true;$("studentGame").classList.remove("hidden");msg("Du är med! Vänta på läraren.");await refreshStudent()}catch(e){msg(e.message)}};
 async function refreshStudent(){if(!studentToken)return;studentState=await call("student",{token:studentToken});const s=studentState;$("studentScore").textContent="Poäng: "+s.score;const target=$("studentAnswers");if(s.position!==lastPosition){target.replaceChildren();$("answerFeedback").classList.add("hidden");lastPosition=s.position;if(s.question){if(s.question.image&&/^https:\/\//i.test(s.question.image)){const img=document.createElement("img");img.src=s.question.image;img.alt="Bild till frågan";img.className="quiz-image";target.append(img)}s.question.answers.forEach((a,i)=>{const b=make("button",a,target);b.onclick=async()=>{try{await call("answer",{token:studentToken,choice:i});await refreshStudent()}catch(e){msg(e.message)}}})}}$("studentHeading").textContent=s.status==="finished"?"Quizet är avslutat!":s.position<0?"Väntar på läraren …":s.question.text;if(s.answered||s.status==="finished"||(s.seconds>0&&s.started_at&&Date.now()>=new Date(s.started_at).getTime()+s.seconds*1000)){for(const b of target.querySelectorAll("button"))b.disabled=true;if(s.answered){const chosen=Number(s.selected_choice),correct=Number(s.correct_choice);for(const [i,b] of [...target.querySelectorAll("button")].entries()){b.classList.toggle("answer-correct",i===correct);b.classList.toggle("answer-wrong",i===chosen&&chosen!==correct)}const feedback=$("answerFeedback");feedback.textContent=Number.isInteger(correct)&&correct>=0&&correct<4?(chosen===correct?"✓ Rätt svar!":"✗ Inte riktigt. Rätt svar är "+String.fromCharCode(65+correct)+"."):"Svar registrerat.";feedback.classList.remove("hidden");feedback.classList.toggle("feedback-correct",chosen===correct);feedback.classList.toggle("feedback-wrong",chosen!==correct);if(s.status!=="finished")msg("Svar registrerat. Vänta på nästa fråga.")}else{$("answerFeedback").classList.add("hidden")}}else if(s.position>=0)msg("Välj ett svar.")};
 function secondsRemaining(state){if(!state||state.position<0||!state.started_at)return null;const q=state.questions?.[state.position];const limit=state.seconds??q?.seconds??30;if(!limit)return null;return Math.max(0,Math.ceil((new Date(state.started_at).getTime()+limit*1000-Date.now())/1000))}
