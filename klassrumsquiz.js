@@ -31,6 +31,26 @@ const boolAnswers=["Sant","Falskt","—","—"];
 questionType.onchange=()=>{const b=questionType.value==="boolean";for(let i=0;i<4;i++){const a=$("answer"+i);a.readOnly=b;a.parentElement.hidden=b&&i>1;if(b)a.value=boolAnswers[i];else a.value=""}for(const o of $("correct").options)o.hidden=b&&Number(o.value)>1;if(b)$("correct").value="0"};
 $("teacherMode").onclick=async()=>{try{client=await getMusikportalenSupabase();const {data:{user}}=await client.auth.getUser();if(!user)throw Error("Logga in som lärare först.");const {data:profile}=await client.from("portal_users").select("role").eq("id",user.id).single();if(!["teacher","admin"].includes(profile?.role))throw Error("Du behöver godkänd lärarbehörighet.");show("teacher");msg("");refreshSavedQuizzes().catch(e=>msg(e.message))}catch(e){msg(e.message)}};
 $("studentMode").onclick=()=>{show("student");msg("")};
+// Keep stable image references in the library; sign only the session copy.
+async function sessionQuestions(){
+ const result=JSON.parse(JSON.stringify(questions));
+ const {data:{user},error:authError}=await client.auth.getUser();
+ if(authError||!user)throw Error("Logga in först.");
+ for(const q of result){
+  if(!q.image)continue;
+  let u;try{u=new URL(q.image)}catch{continue}
+  const marker="/storage/v1/object/public/classroom-quiz-images/";
+  const signedMarker="/storage/v1/object/sign/classroom-quiz-images/";
+  const prefix=u.pathname.includes(marker)?marker:u.pathname.includes(signedMarker)?signedMarker:null;
+  if(!prefix)continue;
+  const path=decodeURIComponent(u.pathname.split(prefix)[1]);
+  if(!path.startsWith(user.id+"/"))throw Error("Quizbilden tillhör inte ditt konto.");
+  const {data,error}=await client.storage.from("classroom-quiz-images").createSignedUrl(path,7200);
+  if(error||!data?.signedUrl)throw Error("Kunde inte öppna quizbilden: "+(error?.message||"Okänt fel"));
+  q.image=data.signedUrl;
+ }
+ return result;
+}
 async function uploadQuizImage(file){
  if(!file)return "";
  if(!["image/jpeg","image/png","image/webp"].includes(file.type))throw Error("Välj en JPG-, PNG- eller WebP-bild.");
@@ -144,7 +164,7 @@ $("addQuestion").onclick=async()=>{
  for(let i=0;i<4;i++)$("answer"+i).value=questionType.value==="boolean"?boolAnswers[i]:"";
  renderQuestionList();msg("Frågan är tillagd. Du kan redigera alla alternativ nedan.");
 };
-$("startGame").onclick=async()=>{const validation=validateQuestions();if(validation){msg(validation);return}try{const result=await call("create",{title:$("quizTitle").value.trim(),subject:$("quizSubject").value.trim(),grade:Number($("quizGrade").value),questions});hostId=result.id;show("host");$("pin").textContent=result.pin;await refreshHost();msg("Spel skapat. Visa koden på tavlan.")}catch(e){msg(e.message)}};
+$("startGame").onclick=async()=>{const validation=validateQuestions();if(validation){msg(validation);return}try{const result=await call("create",{title:$("quizTitle").value.trim(),subject:$("quizSubject").value.trim(),grade:Number($("quizGrade").value),questions:await sessionQuestions()});hostId=result.id;show("host");$("pin").textContent=result.pin;await refreshHost();msg("Spel skapat. Visa koden på tavlan.")}catch(e){msg(e.message)}};
 $("nextQuestion").onclick=async()=>{if(autoAdvanceBusy)return;autoAdvanceBusy=true;try{const state=await call("host",{id:hostId});if(state.status==="finished")return;if(state.position>=state.questions.length-1)await call("finish",{id:hostId});else await call("advance",{id:hostId});}catch(e){msg(e.message)}finally{autoAdvanceBusy=false;await refreshHost()}};
 $("finishGame").onclick=async()=>{if(!confirm("Avsluta quizet och visa resultat?"))return;try{await call("finish",{id:hostId});await refreshHost()}catch(e){msg(e.message)}};
 let ceremonyRanking=[],ceremonyIndex=0,ceremonyHostId=null;
