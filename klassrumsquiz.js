@@ -230,13 +230,24 @@ async function refreshStudent(){if(!studentToken)return;studentState=await call(
 function secondsRemaining(state){if(!state||state.position<0||!state.started_at)return null;const q=state.questions?.[state.position];const limit=state.seconds??q?.seconds??30;if(!limit)return null;return Math.max(0,Math.ceil((new Date(state.started_at).getTime()+limit*1000-Date.now())/1000))}
 setInterval(()=>{if(hostState){const n=secondsRemaining(hostState);$("hostTimer").textContent=n===null?"":n+" sekunder kvar"}if(studentState){const n=secondsRemaining(studentState);$("studentTimer").textContent=n===null?"":n+" sekunder kvar";if(n===0){for(const b of $("studentAnswers").querySelectorAll("button"))b.disabled=true}}},500);
 $("generateAi").onclick=async()=>{const button=$("generateAi");button.disabled=true;msg("AI skapar frågor …");try{if(!client)client=await getMusikportalenSupabase();const {data:{session}}=await client.auth.getSession();if(!session)throw Error("Logga in som lärare");const response=await fetch("/api/generate-classroom-quiz",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+session.access_token},body:JSON.stringify({subject:$("quizSubject").value,grade:Number($("quizGrade").value),topic:$("aiTopic").value,count:Number($("aiCount").value)})});const data=await response.json();if(!response.ok)throw Error(data.error||"AI-fel");questions.push(...data.questions.slice(0,Math.max(0,30-questions.length)));renderQuestionList();msg("AI-frågor skapade. Granska innehåll och facit innan du startar.")}catch(e){msg(e.message)}finally{button.disabled=false}};
-let selectedSavedQuizId=null;
+let selectedSavedQuizId=null,libraryItems=[];
+const libraryFilters=document.createElement("div");$("savedQuizList").before(libraryFilters);
+const searchLabel=make("label","Sök quiz",libraryFilters),librarySearch=document.createElement("input");librarySearch.placeholder="Sök namn, ämne eller fråga";searchLabel.append(librarySearch);
+const subjectLabel=make("label","Ämne",libraryFilters),librarySubject=document.createElement("select");subjectLabel.append(librarySubject);
+const gradeLabel=make("label","Årskurs",libraryFilters),libraryGrade=document.createElement("select");gradeLabel.append(libraryGrade);
+for(const [v,t] of [["","Alla årskurser"],...Array.from({length:7},(_,i)=>[String(i+3),"Åk "+(i+3)])]){const o=make("option",t,libraryGrade);o.value=v}
+librarySearch.oninput=librarySubject.onchange=libraryGrade.onchange=renderLibrary;
+function renderLibrary(){const list=$("savedQuizList");list.replaceChildren();const term=librarySearch.value.trim().toLocaleLowerCase("sv");const data=libraryItems.filter(x=>(!librarySubject.value||x.subject===librarySubject.value)&&(!libraryGrade.value||String(x.grade)===libraryGrade.value)&&(!term||[x.title,x.subject,...(x.questions||[]).map(q=>q.text)].join(" ").toLocaleLowerCase("sv").includes(term)));make("p",data.length+" av "+libraryItems.length+" quiz",list);renderLibraryRows(data)}
+
 async function refreshSavedQuizzes(){
  const list=$("savedQuizList");list.replaceChildren();
  if(!client)client=await getMusikportalenSupabase();
  const {data,error}=await client.from("classroom_quiz_library").select("id,title,subject,grade,questions,updated_at").order("updated_at",{ascending:false}).limit(100);
  if(error)throw Error("Kunde inte läsa sparade quiz. Kontrollera att SQL för quizbiblioteket är installerad. "+error.message);
- if(!data.length){make("p","Du har ännu inga sparade quiz.",list);return}
+ libraryItems=data;const previous=librarySubject.value;librarySubject.replaceChildren();for(const v of ["",...new Set(data.map(x=>x.subject).filter(Boolean))]){const o=make("option",v||"Alla ämnen",librarySubject);o.value=v}librarySubject.value=Array.from(librarySubject.options).some(o=>o.value===previous)?previous:"";renderLibrary();
+}
+function renderLibraryRows(data){const list=$("savedQuizList");
+ if(!data.length){make("p","Inga quiz matchar sökningen.",list);return}
  for(const item of data){
   const row=make("div","",list);row.className="saved-quiz-row";
   make("strong",item.title||"Namnlöst quiz",row);
@@ -248,6 +259,7 @@ async function refreshSavedQuizzes(){
    renderQuestionList();msg("Quizet är öppnat. Du kan redigera frågorna eller starta ett nytt spel.");
    $("questionEditor").scrollIntoView({behavior:"smooth",block:"start"});
   };
+  const copy=make("button","Duplicera",row);copy.type="button";copy.className="secondary";copy.onclick=async()=>{copy.disabled=true;try{const {data:{user}}=await client.auth.getUser();if(!user)throw Error("Logga in först.");const {error}=await client.from("classroom_quiz_library").insert({owner_id:user.id,title:(item.title||"Quiz").slice(0,110)+" – kopia",subject:item.subject,grade:item.grade,questions:JSON.parse(JSON.stringify(item.questions||[]))});if(error)throw Error(error.message);await refreshSavedQuizzes();msg("En kopia har sparats i biblioteket.")}catch(e){msg(e.message)}finally{copy.disabled=false}};
   const del=make("button","Ta bort",row);del.type="button";del.className="secondary";del.onclick=async()=>{
    if(!confirm("Vill du ta bort det sparade quizet "+item.title+"?"))return;
    const {error}=await client.from("classroom_quiz_library").delete().eq("id",item.id);
