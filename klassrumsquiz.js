@@ -161,6 +161,8 @@ function renderResults(state){
  let correct=0,answered=0;
  for(const p of players)for(const a of p.answers||[]){if(!Number.isInteger(a.position)||!qs[a.position])continue;answered++;if(Number(a.choice)===Number(qs[a.position].correct))correct++}
  const summary=make("p",players.length+" deltagare · "+correct+" rätt av "+total+" möjliga svar ("+(total?Math.round(100*correct/total):0)+" %) · "+answered+" registrerade svar",panel);summary.className="result-summary";
+ const exportButton=make("button","Ladda ner resultat (CSV för Excel)",panel);exportButton.type="button";exportButton.onclick=()=>exportQuizSummary(state);
+ const printButton=make("button","Skriv ut resultat",panel);printButton.type="button";printButton.className="secondary";printButton.onclick=()=>window.print();
  make("h3","Resultat per fråga",panel);
  qs.forEach((q,index)=>{
   const block=make("div","",panel);block.className="result-question";
@@ -251,3 +253,12 @@ setInterval(async()=>{if(busy)return;busy=true;try{if(hostId)await refreshHost()
 
 $("downloadQr").onclick=()=>{const canvas=$("quizQr").querySelector("canvas"),img=$("quizQr").querySelector("img");const href=canvas?.toDataURL("image/png")||img?.src;if(!href){msg("QR-koden är inte klar ännu.");return}const a=document.createElement("a");a.href=href;a.download="klassrumsquiz-qr.png";a.click()};
 const pinFromLink=new URLSearchParams(location.search).get("pin");if(/^\d{6}$/.test(pinFromLink||"")){$("joinCode").value=pinFromLink;show("student");msg("Ange ett smeknamn och tryck Gå med.");}
+
+function exportQuizSummary(state){
+ const qs=state.questions||[],players=state.players||[];
+ const cell=value=>{let str=String(value??"");if(/^[\s]*[=+@-]/.test(str))str="'"+str;return '"'+str.replace(/"/g,'""')+'"';};
+ const rows=[["Fråga","Frågetext","Svarsalternativ","Rätt svar","Antal svar","Andel (%)","Antal deltagare"]];
+ qs.forEach((q,index)=>{const counts=q.answers.map((_,i)=>players.reduce((n,p)=>n+(p.answers||[]).filter(a=>Number(a.position)===index&&Number(a.choice)===i).length,0));const total=counts.reduce((a,b)=>a+b,0);q.answers.forEach((answer,i)=>rows.push([index+1,q.text,answer,i===Number(q.correct)?"Ja":"Nej",counts[i],total?Math.round(counts[i]/total*100):0,players.length]));});
+ const blob=new Blob(["\uFEFF"+rows.map(row=>row.map(cell).join(";")).join("\r\n")],{type:"text/csv;charset=utf-8"});const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="klassrumsquiz-resultat.csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+const quizPrintStyle=document.createElement("style");quizPrintStyle.textContent="@media print{body *{visibility:hidden!important}#quizResults,#quizResults *{visibility:visible!important}#quizResults{position:absolute;left:0;top:0;width:100%;box-sizing:border-box}#quizResults button{display:none!important}.result-question{break-inside:avoid}.result-track span{print-color-adjust:exact;-webkit-print-color-adjust:exact}}";document.head.append(quizPrintStyle);
