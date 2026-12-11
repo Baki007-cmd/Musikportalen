@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id), msg=t=>$("message").textContent=t;
 let db,user,session,latest=[],approved=new Set(),busy=false;
 const node=(tag,t,parent)=>{const e=document.createElement(tag);e.textContent=t;parent.append(e);return e};
-const rpc=async(name,args)=>{const {data,error}=await db.rpc(name,args);if(error)throw Error(error.message);return data};
+const rpc=async(name,args)=>{if(name==="interaction_join"||name==="interaction_submit"){const response=await fetch("/api/interaction",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:name==="interaction_join"?"join":"submit",pin:args.p_pin,token:args.p_token,choice:args.p_choice,answer:args.p_answer})});const result=await response.json();if(!response.ok)throw Error(result.error||"Anslutningen misslyckades");return result;}const {data,error}=await db.rpc(name,args);if(error)throw Error(error.message);return data};
 const run=fn=>async()=>{try{await fn()}catch(e){msg(e.message)}};
 const imagePanel=document.createElement("div");
 $("create").before(imagePanel);
