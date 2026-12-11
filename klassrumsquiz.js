@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id);
 let client=null,questions=[],hostId=null,studentToken=null,lastPosition=-2,hostState=null,studentState=null,busy=false;
 const msg=text=>$("message").textContent=text;
 const show=id=>{for(const x of ["chooser","teacher","host","student"])$(x).classList.toggle("hidden",x!==id)};
-const call=async(action,data={})=>{if(!client)client=await getMusikportalenSupabase();const {data:result,error}=await client.rpc("classroom_quiz_action",{p_action:action,p_data:data});if(error)throw Error(error.message);return result};
+const call=async(action,data={})=>{if(action==="join"){const response=await fetch("/api/quiz-join",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({pin:data.pin,nickname:data.nickname})});const result=await response.json();if(!response.ok||!result.token)throw Error(result.error||"Anslutningen misslyckades");return result;}if(!client)client=await getMusikportalenSupabase();const {data:result,error}=await client.rpc("classroom_quiz_action",{p_action:action,p_data:data});if(error)throw Error(error.message);return result};
 let pendingAudio="",audioUploads=0;
 async function uploadAudio(file){
  const types={"audio/mpeg":"mp3","audio/wav":"wav","audio/x-wav":"wav","audio/ogg":"ogg"};
