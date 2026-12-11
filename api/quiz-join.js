@@ -8,7 +8,7 @@ module.exports = async function handler(req, res) {
     return res.status(405).json({error:"Metoden stöds inte"});
   }
   const url = process.env.SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const key = process.env.SUPABASE_SECRET_KEY;
   const secret = process.env.QUIZ_RATE_LIMIT_SECRET;
   const ip = req.headers["x-vercel-forwarded-for"];
   if (!url || !key || !secret || secret.length < 32 || typeof ip !== "string" || !isIP(ip.trim())) {
@@ -19,7 +19,7 @@ module.exports = async function handler(req, res) {
     const clientKey = createHmac("sha256", secret).update(ip.trim()).digest("hex");
     const rpc = await fetch(url.replace(/\/$/, "") + "/rest/v1/rpc/quiz_join_limited", {
       method:"POST",
-      headers:{apikey:key, Authorization:"Bearer "+key, "Content-Type":"application/json"},
+      headers:{apikey:key, ...(key.startsWith("sb_secret_") ? {} : {Authorization:"Bearer "+key}), "Content-Type":"application/json"},
       body:JSON.stringify({p_client_key:clientKey,p_pin:typeof body?.pin==="string"?body.pin.slice(0,32):null,p_nickname:typeof body?.nickname==="string"?body.nickname.slice(0,100):null}),
       signal:AbortSignal.timeout(10000)
     });
