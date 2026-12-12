@@ -16,6 +16,10 @@ let client;
     if(link)link.hidden=Boolean(error)||data!==true;
    }).catch(()=>{});
   }
+  Promise.all([client.rpc("okarina_has_access"),client.rpc("rrjeti_has_access")]).then(results=>{
+   const link=document.getElementById("okarinaMenuLink");
+   if(link)link.hidden=!results.some(({data,error})=>!error&&data===true);
+  }).catch(()=>{});
   document.getElementById("teacherTools").hidden=!["admin","teacher"].includes(role);
   if(["admin","teacher"].includes(role)){document.getElementById("personalDashboard").hidden=false;loadPersonalDashboard(user.id).catch(()=>{});}
   document.getElementById("pendingNotice").hidden=role!=="pending";

@@ -1,0 +1,37 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+const {PGlite}=await import(process.env.PGLITE_PACKAGE_PATH||'@electric-sql/pglite');
+const db=await PGlite.create();
+const owner='11111111-1111-4111-8111-111111111111',other='22222222-2222-4222-8222-222222222222';
+await db.exec(`
+ create role anon;create role authenticated;
+ create schema auth;create schema storage;
+ create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz);
+ create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
+ grant usage on schema auth,storage to anon,authenticated;
+ create table public.portal_users(id uuid primary key,role text);
+ insert into auth.users values('${owner}','owner@example.test',now()),('${other}','other@example.test',now());
+ insert into public.portal_users values('${owner}','admin'),('${other}','admin');
+ create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
+ create table storage.objects(id uuid primary key default gen_random_uuid(),bucket_id text,name text);
+ alter table storage.objects enable row level security;
+ create function storage.foldername(text) returns text[] language sql immutable as $$ select string_to_array($1,'/') $$;
+`);
+const install=await fs.readFile(new URL('../activate.sql',import.meta.url),'utf8');
+// A missing network owner must roll back the entire generated installer.
+await assert.rejects(db.exec(install),/Rrjetis ägare saknas/);
+await db.exec('rollback');
+assert.equal((await db.query("select to_regclass('public.okarina_settings') as relation")).rows[0].relation,null);
+await db.exec(await fs.readFile(new URL('../../rrjeti-ekonomi/setup.sql',import.meta.url),'utf8'));
+await db.query('insert into rrjeti_private.app_owner values(true,$1)',[owner]);
+await db.exec(install);
+await db.exec(install);
+assert.equal((await db.query('select user_id from okarina_private.app_owner')).rows[0].user_id,owner);
+assert.equal((await db.query('select organization_name from public.okarina_settings')).rows[0].organization_name,'Albansk-svenska kulturcentret Okarina');
+assert.equal((await db.query('select treasurer from public.okarina_settings')).rows[0].treasurer,'');
+await db.query('update rrjeti_private.app_owner set user_id=$1',[other]);
+await assert.rejects(db.exec(install),/annan ägare/);
+await db.exec('rollback');
+assert.equal((await db.query('select user_id from okarina_private.app_owner')).rows[0].user_id,owner);
+await db.close();
+console.log('Activation passed: atomic rollback, existing verified owner, repeat installation, no guessed treasurer, refused owner replacement.');
