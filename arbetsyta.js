@@ -10,6 +10,12 @@ let client;
   const role=profile.role;
   document.getElementById("who").textContent="Inloggad som "+user.email+" · "+({admin:"Administratör",teacher:"Lärare",student:"Elev",pending:"Väntar på godkännande"}[role]||role);
   document.getElementById("adminMenuLink").hidden=role!=="admin";
+  if(role==="admin"){
+   client.rpc("rrjeti_has_access").then(({data,error})=>{
+    const link=document.getElementById("rrjetiMenuLink");
+    if(link)link.hidden=Boolean(error)||data!==true;
+   }).catch(()=>{});
+  }
   document.getElementById("teacherTools").hidden=!["admin","teacher"].includes(role);
   if(["admin","teacher"].includes(role)){document.getElementById("personalDashboard").hidden=false;loadPersonalDashboard(user.id).catch(()=>{});}
   document.getElementById("pendingNotice").hidden=role!=="pending";

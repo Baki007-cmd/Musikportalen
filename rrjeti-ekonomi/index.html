@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="sv">
+<head>
+ <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+ <meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="same-origin">
+ <title>Rrjeti – Ekonomi</title><link rel="stylesheet" href="app.css">
+ <script src="vendor/supabase-2.120.0.min.js" defer></script>
+ <script src="../supabase-client.js" defer></script><script src="vendor/xlsx-0.20.3.min.js" defer></script>
+ <script type="module" src="app.mjs"></script>
+</head>
+<body>
+ <div id="gate" class="gate" role="status" aria-live="polite"><img src="logo.png" alt="Rrjeti"><h1>Rrjeti – Ekonomi</h1><p id="gateMessage">Kontrollerar din behörighet …</p><a href="../arbetsyta.html">Till Min arbetsyta</a></div>
+ <div id="app" class="app" hidden>
+  <aside class="sidebar">
+   <a class="brand" href="#overview"><img src="logo.png" alt="Rrjeti"><span>Ekonomi <small>Sverige</small></span></a>
+   <nav aria-label="Ekonomi"><a href="#overview">Översikt</a><a href="#members">Medlemmar</a><a href="#ledger">Kassabok</a><a href="#budget">Budget</a><a href="#claims">Utlägg</a><a href="#settings">Inställningar</a></nav>
+   <div class="sidebar-bottom"><a href="../arbetsyta.html">Min arbetsyta</a><button type="button" id="logout">Logga ut</button></div>
+  </aside>
+  <div class="main">
+   <header class="topbar"><div><p class="eyebrow">RRJETI GLOBAL I BIZNESEVE SHQIPTARE</p><span id="account"></span></div><label>Räkenskapsår<select id="yearSelect" aria-label="Räkenskapsår"></select></label></header>
+   <div id="notice" role="status" aria-live="polite" hidden></div>
+   <main id="content"></main>
+   <footer>Rrjeti – Ekonomi <span>SEK, svenska kronor</span></footer>
+  </div>
+ </div>
+ <dialog id="modal"><form id="editor"><div class="dialog-header"><h2 id="modalTitle"></h2><button type="button" class="icon-button" id="closeModal" aria-label="Stäng">×</button></div><div id="fields" class="fields"></div><p id="formError" class="error" role="alert" hidden></p><div class="dialog-actions"><button type="button" id="cancelModal" class="secondary">Avbryt</button><button type="submit" id="saveButton">Spara</button></div></form></dialog>
+ <template id="emptyYear"><section class="page-heading"><div><p class="eyebrow">KOM IGÅNG</p><h1>Skapa ditt första räkenskapsår</h1><p>Välj period och ange ingående bankmedel och kontanter.</p></div></section><div class="panel empty"><h2>Samla ekonomin på ett ställe</h2><p>Börja med organisationens uppgifter och ett räkenskapsår. Medlemsavgiften kan du ange när beslutet är fattat.</p><button type="button" data-action="new-year">Skapa räkenskapsår</button><button type="button" class="secondary" data-action="organization">Organisationens uppgifter</button></div></template>
+</body></html>
