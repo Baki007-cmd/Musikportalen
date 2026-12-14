@@ -13,6 +13,7 @@ if (menu) {
   ["Lektionsplanering", "mina-planeringar.html"],
   ["Musikövningar", "ovningar.html"],
   ["Musikverkstaden", "musikverkstaden.html"],
+  ["Musikkort – QR-läsare", "musikkort.html"],
   ["Undervisningsmaterial", "undervisningsmaterial.html"],
   ["Fler lärarverktyg", "fler-lararverktyg.html"],
   ["Resultatuppföljning", "resultatuppfoljning-demo.html"]
@@ -44,4 +45,4 @@ if (dropdown) {
  });
 }
 
-if (["gitarrverkstaden.html","basverkstaden.html","pianoverkstaden.html","trumverkstaden.html","latverkstaden.html"].includes(location.pathname.split("/").pop())) {const a=document.createElement("a");a.href="musikverkstaden.html";a.textContent="← Musikverkstaden";a.style.cssText="display:inline-block;margin:8px 12px;color:inherit;font-weight:600";document.querySelector("header .brand")?.after(a);}
+if (["gitarrverkstaden.html","basverkstaden.html","pianoverkstaden.html","trumverkstaden.html","latverkstaden.html","musikkort.html"].includes(location.pathname.split("/").pop())) {const a=document.createElement("a");a.href="musikverkstaden.html";a.textContent="← Musikverkstaden";a.style.cssText="display:inline-block;margin:8px 12px;color:inherit;font-weight:600";document.querySelector("header .brand")?.after(a);}
