@@ -9,6 +9,9 @@
   let epoch = 0;
   let lastScan = 0;
   let authorized = false;
+  let storageKey = null;
+  let savedTracks = Object.create(null);
+  let currentCard = null;
 
   function status(message) { el("scanStatus").textContent = message; }
   function stopCamera() {
@@ -28,23 +31,56 @@
   }
   function clearResult() {
     el("scanResult").hidden = true;
+    currentCard = null;
     el("openSong").removeAttribute("href");
+    el("openSongWeb").removeAttribute("href");
+    el("openSong").hidden = true;
+    el("openSongWeb").hidden = true;
+    el("playbackNote").hidden = true;
+    el("cardLinkForm").hidden = true;
+    el("editCardLink").hidden = true;
+    el("spotifyLink").value = "";
+    el("spotifyLink").setCustomValidity("");
+  }
+  function showPlayback(target) {
+    el("resultTitle").textContent = "Kortet är läst";
+    el("resultDescription").textContent = "Öppna låten direkt i Spotify.";
+    el("openSong").href = target.appUrl;
+    el("openSongWeb").href = target.url;
+    el("openSong").hidden = false;
+    el("openSongWeb").hidden = false;
+    el("playbackNote").hidden = false;
+    el("cardLinkForm").hidden = true;
+    el("editCardLink").hidden = currentCard === null;
+    el("scanResult").hidden = false;
+    status("QR-koden är läst. Tryck på Öppna Spotify-appen eller välj Spotify-länken.");
+    el("openSong").focus();
+  }
+  function showLinkForm() {
+    if (currentCard === null) return;
+    el("resultTitle").textContent = "Koppla kortet till Spotify";
+    el("resultDescription").textContent = "Kort " + currentCard + ": välj rätt Spotify-länk. Kortets gamla webbadress används inte.";
+    for (const id of ["openSong", "openSongWeb", "playbackNote", "editCardLink"]) {
+      el(id).hidden = true;
+    }
+    el("openSong").removeAttribute("href");
+    el("openSongWeb").removeAttribute("href");
+    el("cardLinkForm").hidden = false;
+    el("scanResult").hidden = false;
+    status("Kortet är läst men behöver kopplas till rätt låt en gång.");
+    el("spotifyLink").focus();
   }
   function acceptCode(value) {
-    const target = window.musicCardTarget(value);
+    const target = window.musicCardTarget(value, savedTracks);
     if (!target) {
       status("Koden känns inte igen. Använd ett nordiskt Hitster-kort eller en QR-kod till en Spotify-låt.");
       return false;
     }
     stopCamera();
-    el("openSong").href = target.url;
-    el("openSong").textContent = target.service === "spotify" ? "Öppna i Spotify" : "Öppna låten";
-    el("resultDescription").textContent = target.service === "spotify"
-      ? "Låten är redo att öppnas i Spotify."
-      : "Öppna kortets låt via Hitsters nordiska låttjänst.";
-    el("scanResult").hidden = false;
-    status("QR-koden är läst. Tryck på knappen för att öppna låten.");
-    el("openSong").focus();
+    clearResult();
+    currentCard = target.cardId || null;
+    if (target.service === "spotify") showPlayback(target);
+    else showLinkForm();
     return true;
   }
   function decode(source, width, height) {
@@ -149,6 +185,24 @@
   el("stopCamera").addEventListener("click", () => { stopCamera(); status("Kameran är stoppad."); });
   el("chooseImage").addEventListener("click", () => el("imageFile").click());
   el("imageFile").addEventListener("change", event => readImage(event.target.files[0]));
+  el("editCardLink").addEventListener("click", showLinkForm);
+  el("spotifyLink").addEventListener("input", () => el("spotifyLink").setCustomValidity(""));
+  el("cardLinkForm").addEventListener("submit", event => {
+    event.preventDefault();
+    if (!authorized || currentCard === null) return;
+    const target = window.musicCardTarget(el("spotifyLink").value);
+    if (!target || target.service !== "spotify" || target.cardId) {
+      el("spotifyLink").setCustomValidity("Klistra in en länk till en låt från Spotify, inte till ett musikkort eller en spellista.");
+      el("spotifyLink").reportValidity();
+      return;
+    }
+    savedTracks[currentCard] = target.url.split("/").pop();
+    let persisted = false;
+    try { localStorage.setItem(storageKey, JSON.stringify(savedTracks)); persisted = true; } catch {}
+    showPlayback(target);
+    status(persisted ? "Kopplingen är sparad. Du kan nu öppna låten i Spotify."
+      : "Låten är redo, men kopplingen kunde inte sparas i webbläsaren. Den används tills du lämnar sidan.");
+  });
   document.addEventListener("visibilitychange", () => {
     if (document.hidden && (stream || el("startCamera").disabled)) {
       stopCamera();
@@ -165,6 +219,15 @@
       const { data: profile, error: profileError } = await client.from("portal_users").select("role").eq("id", user.id).single();
       if (profileError) throw profileError;
       if (!["teacher", "admin"].includes(profile?.role)) throw Error("Godkänd lärarbehörighet krävs.");
+      storageKey = "musikkort.spotify." + user.id;
+      try {
+        const stored = JSON.parse(localStorage.getItem(storageKey) || "{}");
+        if (stored && typeof stored === "object" && !Array.isArray(stored)) {
+          for (const [id, track] of Object.entries(stored)) {
+            if (/^(0|[1-9][0-9]{0,9})$/.test(id) && typeof track === "string" && /^[a-zA-Z0-9]{22}$/.test(track)) savedTracks[id] = track;
+          }
+        }
+      } catch {}
       authorized = true;
       el("authStatus").hidden = true;
       el("scannerApp").hidden = false;

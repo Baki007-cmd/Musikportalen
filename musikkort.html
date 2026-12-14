@@ -6,7 +6,7 @@
   <title>Musikkort – QR-läsare | Lärarverktyget</title>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="verktygsmeny.css">
-  <link rel="stylesheet" href="musikkort.css">
+  <link rel="stylesheet" href="musikkort.css?v=2">
   <script src="verktygsmeny.js" defer></script>
 </head>
 <body>
@@ -39,13 +39,22 @@
       <section id="scanResult" class="scan-result" aria-labelledby="resultTitle" hidden>
         <h2 id="resultTitle">Kortet är läst</h2>
         <p id="resultDescription"></p>
-        <a id="openSong" class="song-link" target="_blank" rel="noopener noreferrer">Öppna låten</a>
+        <a id="openSong" class="song-link" hidden>Öppna Spotify-appen</a>
+        <a id="openSongWeb" class="song-web-link" target="_blank" rel="noopener noreferrer" hidden>Öppna Spotify-länken</a>
+        <p id="playbackNote" class="note" hidden>Du kan behöva trycka på Spela i Spotify. Om appen inte öppnas, välj Spotify-länken. Gå tillbaka hit för nästa kort.</p>
+        <form id="cardLinkForm" hidden>
+          <label for="spotifyLink">Länk till rätt låt i Spotify</label>
+          <p class="note">Öppna låten i Spotify och välj Dela → Kopiera länk. Klistra in länken här.</p>
+          <input id="spotifyLink" type="text" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="1000" required placeholder="https://open.spotify.com/track/…" aria-describedby="cardLinkNote">
+          <button type="submit">Spara koppling</button>
+          <p id="cardLinkNote" class="note">Kopplingen sparas för ditt konto i den här webbläsaren. Nästa gång du skannar samma kort finns Spotify-knappen direkt.</p>
+        </form>
+        <button id="editCardLink" class="secondary" type="button" hidden>Ändra låt</button>
         <button id="nextCard" class="secondary" type="button">Skanna nästa kort</button>
-        <p class="note">Du kan behöva trycka på Spela i Spotify. Gå tillbaka hit för nästa kort.</p>
       </section>
       <details class="scan-help"><summary>Om kameran inte öppnas</summary>
         <p>Tillåt kameraåtkomst i webbläsaren. På mobilen kan du öppna Lärarverktyget direkt i Safari eller Chrome och försöka igen. Du kan också välja en bild av kortets QR-kod.</p>
-        <p>Nordiska Hitster-kort använder Hitsters egen låttjänst. Om den inte öppnas, prova kortet i Hitster-appen.</p>
+        <p>Vissa äldre nordiska kort har en webbadress som inte längre kan nås. Om en kontrollerad Spotify-koppling saknas kan du koppla kortet till rätt Spotify-låt en gång.</p>
       </details>
       <p class="privacy-note">Kamerabilden och valda bilder läses på din enhet och sparas inte.</p>
     </section>
@@ -53,7 +62,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
   <script src="supabase-client.js"></script>
   <script src="vendor/jsqr-1.4.0.js"></script>
-  <script src="musikkort-links.js"></script>
-  <script src="musikkort.js"></script>
+  <script src="musikkort-links.js?v=2"></script>
+  <script src="musikkort.js?v=2"></script>
 </body>
 </html>

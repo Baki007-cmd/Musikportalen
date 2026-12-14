@@ -20,6 +20,10 @@ button:disabled{opacity:.6;cursor:wait}
 .scan-result p{margin-top:8px}
 .song-link{display:inline-block;background:#176d40;color:white;padding:12px 18px;font-weight:700;border-radius:10px;text-decoration:none;margin:5px 8px 5px 0}
 .song-link:hover{background:#125b35}
+.song-web-link{display:inline-block;color:#155a39;margin:8px 0;font-weight:600}
+#cardLinkForm{margin-top:16px}
+#cardLinkForm label{display:block;font-weight:700}
+#spotifyLink{display:block;width:100%;padding:12px;border:1px solid #9db9ad;border-radius:8px;font:inherit;margin:10px 0}
 .song-link:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid #f59e0b;outline-offset:3px}
 .scan-help{margin-top:24px;border-top:1px solid #dce5f1;padding-top:16px;color:#475569}
 .scan-help summary{cursor:pointer;font-weight:600}
