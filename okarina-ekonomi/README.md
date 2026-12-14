@@ -14,6 +14,10 @@ Privat modul i Lärarverktyget för Albansk-svenska kulturcentret Okarina. Åter
 
 Betalningsstatus bestämmer inte automatiskt medlemskap eller rösträtt. Beslut om medlemskap fattas av föreningen enligt stadgarna. Appen följer betalningar; den gör inga banköverföringar och ersätter inte ett periodiserat bokslut.
 
+## Åtkomst via Lärarverktyget
+
+Öppna Okarina – Ekonomi från Min arbetsyta. Länken är relativ och stannar på samma domän som din befintliga inloggning, precis som Rrjeti – Ekonomi. Ingen separat ChatGPT-inloggning eller engångskod behövs när din Lärarverktyget-session är aktiv. Modulen använder samma Supabase-projekt och kontrollerar fortfarande `okarina_has_access` innan den läser ekonomiuppgifter.
+
 ## Aktivering
 
 1. Kontrollera `/api/public-config` på Lärarverktygets webbplats. Det befintliga projektet var `fytdlbvddkwvoihvyxkf` vid arbetet den 12 december 2026. Använd inte Biblioteka-Rexhep-Jasharis projekt.
