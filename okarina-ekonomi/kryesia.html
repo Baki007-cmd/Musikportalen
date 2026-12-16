@@ -34,7 +34,7 @@
   <article class="panel"><h3>Takimet</h3><p id="meetings" class="board-text"></p></article>
   <article class="panel"><h3>Materialet e punës</h3><p id="materials" class="board-text"></p></article>
  </div>
- <form id="infoForm" class="panel board-editor" hidden>
+ <article class="panel" id="eventPanel" hidden><h3>Kalendari i aktiviteteve</h3><p id="eventStatus" role="status"></p><form id="eventForm"><label>Titulli shqip<input name="title_sq" required maxlength="200"></label><label>Titulli suedisht<input name="title_sv" maxlength="200"></label><label>Titulli anglisht<input name="title_en" maxlength="200"></label><label>Data<input name="event_date" type="date" required></label><label>Ora<input name="event_time" type="time"></label><label>Vendi<input name="location" maxlength="200"></label><label>Përshkrimi shqip<textarea name="description_sq"></textarea></label><label>Përshkrimi suedisht<textarea name="description_sv"></textarea></label><label>Përshkrimi anglisht<textarea name="description_en"></textarea></label><label><input type="checkbox" name="published"> Publiko në faqen publike</label><button type="submit">Ruaj aktivitetin</button> <button type="button" id="eventReset">Anulo</button></form><div id="eventList"></div></article><form id="infoForm" class="panel board-editor" hidden>
   <h3>Përditëso informatat e kryesisë</h3>
   <label for="announcementInput">Njoftime</label><textarea rows="4" id="announcementInput" maxlength="4000"></textarea>
   <label for="meetingInput">Takimet</label><textarea rows="4" id="meetingInput" maxlength="4000"></textarea>
