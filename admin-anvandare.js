@@ -6,6 +6,12 @@ async function loadUsers(){
  status.textContent="Hämtar användare…";
  const {data,error}=await client.from("portal_users").select("id,email,role,created_at,klassmaster_access").order("created_at",{ascending:false});
  if(error)throw error;
+ // The owner check here only controls presentation. Both Okarina RPCs enforce ownership in the database.
+ const board=await Promise.resolve(client.rpc("okarina_board_role")).catch(()=>null);
+ const permissions=board?.data==="owner"&&!board.error?await Promise.resolve(client.rpc("okarina_board_permissions")).catch(()=>null):null;
+ const canManageOkarina=Array.isArray(permissions?.data)&&!permissions.error;
+ const okarinaUsers=new Map(canManageOkarina?permissions.data.map(grant=>[grant.user_id,grant.email]):[]);
+ document.getElementById("okarinaHeading").hidden=!canManageOkarina;
  tbody.replaceChildren();
  for(const user of data||[]){
   const tr=document.createElement("tr"),email=document.createElement("td"),role=document.createElement("td"),change=document.createElement("td"),action=document.createElement("td");
@@ -30,7 +36,30 @@ async function loadUsers(){
   if(user.role==="admin"){access.textContent="Alltid tillgång";}
   else if(user.role!=="teacher"){access.textContent="Ingen tillgång";}
   else {const box=document.createElement("input");box.type="checkbox";box.checked=user.klassmaster_access===true;box.setAttribute("aria-label","Klassmaster för "+user.email);box.addEventListener("change",async()=>{box.disabled=true;const {data,error}=await client.from("portal_users").update({klassmaster_access:box.checked}).eq("id",user.id).select("klassmaster_access").single();if(error){box.checked=!box.checked;status.textContent="Kunde inte spara: "+error.message;}else{box.checked=data.klassmaster_access;status.textContent="Klassmaster-behörigheten är sparad.";}box.disabled=false;});access.append(box);}
-  tr.append(email,role,change,action,access);tbody.append(tr);
+  tr.append(email,role,change,action,access);
+  if(canManageOkarina){
+   const okarina=document.createElement("td");
+   const hasAccess=okarinaUsers.has(user.id)&&okarinaUsers.get(user.id)===user.email?.trim().toLowerCase();
+   if(user.id===currentUser.id)okarina.textContent="Ägare";
+   else if(hasAccess)okarina.textContent="Har styrelsetillgång";
+   else if(user.role==="pending"){
+    const approve=document.createElement("button");
+    approve.type="button";approve.className="secondary";approve.textContent="Endast Okarina";
+    approve.addEventListener("click",async()=>{
+     if(!confirm("Ge "+user.email+" tillgång endast till Okarinas styrelsesida?"))return;
+     approve.disabled=true;
+     try{
+      const {error}=await client.rpc("okarina_board_grant_pending",{p_user:user.id});
+      if(error)throw error;
+      await loadUsers();
+      status.textContent="Styrelsetillgång till Okarina sparad. Ingen lärar- eller ekonomibehörighet tilldelades.";
+     }catch(e){status.textContent="Kunde inte ge Okarina-tillgång: "+e.message;approve.disabled=false;}
+    });
+    okarina.append(approve);
+   }else okarina.textContent="—";
+   tr.append(okarina);
+  }
+  tbody.append(tr);
  }
  status.textContent="Användarlistan är uppdaterad.";
 }
