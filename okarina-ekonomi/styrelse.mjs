@@ -23,7 +23,7 @@ const node=(tag,text)=>{const n=document.createElement(tag);if(text!=null)n.text
 const status=t=>{$('status').textContent=t;};
 const money=v=>v==null?'Ej angivet':fmt.format(Number(v));
 function clear(){
- version++;if($('eventPanel')){$('eventPanel').hidden=true;$('eventList').replaceChildren();$('eventForm').reset();editingEvent=null;}
+ version++;if($('newsPanel')){$('newsPanel').hidden=true;$('newsForm').reset();$('newsList').replaceChildren();editingNews=null;}if($('eventPanel')){$('eventPanel').hidden=true;$('eventList').replaceChildren();$('eventForm').reset();editingEvent=null;}
  for(const id of ['home','summary','manage','finance','boardMenu','permissionsLink','editInfo','infoForm','switchAccount'])if($(id))$(id).hidden=true;
  for(const id of ['years','members'])$(id)?.replaceChildren();
  if($('email'))$('email').value='';
@@ -84,7 +84,7 @@ async function refresh(message=''){
    if(role==='owner'){
     const rows=await rpc('okarina_board_permissions');
     if(run!==version)return;
-    drawMembers(rows);if($('eventPanel')){$('eventPanel').hidden=false;loadEvents();}$('permissionsLink').hidden=false;$('editInfo').hidden=false;manageHash();
+    drawMembers(rows);if($('newsPanel')){$('newsPanel').hidden=false;loadNews();}if($('eventPanel')){$('eventPanel').hidden=false;loadEvents();}$('permissionsLink').hidden=false;$('editInfo').hidden=false;manageHash();
    }
   }
   status(message||(isFinance?'Du är inloggad.':''));
@@ -132,6 +132,10 @@ async function loadEvents(){
 }
 $('eventReset')?.addEventListener('click',()=>{editingEvent=null;$('eventForm').reset();});
 $('eventForm')?.addEventListener('submit',async e=>{e.preventDefault();if(busy)return;busy=true;const form=e.target;const buttons=form.querySelectorAll('[type=submit]');buttons.forEach(b=>b.disabled=true);try{const payload=Object.fromEntries(new FormData(form));const file=$('eventPoster')?.files[0];if(file){const ext={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'}[file.type];if(!ext||file.size>5242880)throw new Error('Zgjidh JPG, PNG ose WebP deri në 5 MB.');const path=crypto.randomUUID()+'.'+ext;const uploaded=await client.storage.from('okarina-event-posters').upload(path,file,{contentType:file.type,upsert:false});if(uploaded.error)throw uploaded.error;payload.poster_path=path;}payload.published=e.submitter?.value==='publish';payload.event_time=payload.event_time||null;const query=editingEvent?client.from('okarina_events').update(payload).eq('id',editingEvent):client.from('okarina_events').insert(payload);const {data,error}=await query.select('id,published');if(error||!data?.length){if(payload.poster_path)await client.storage.from('okarina-event-posters').remove([payload.poster_path]);throw error||new Error('Nuk u ruajt.');}editingEvent=null;form.reset();$('eventStatus').textContent=data[0].published?'Aktiviteti u publikua.':'Aktiviteti u ruajt si draft.';await loadEvents();}catch(e){$('eventStatus').textContent=e.message;}finally{busy=false;buttons.forEach(b=>b.disabled=false);}});
+let editingNews=null;
+async function loadNews(){const run=version;const {data,error}=await client.from('okarina_news').select('*').order('created_at',{ascending:false});if(run!==version||$('newsPanel').hidden)return;if(error){$('newsStatus').textContent=error.message;return;}const list=$('newsList');list.replaceChildren();for(const item of data){const row=node('p',item.title_sq+' · '+(item.published?'Publikuar':'Draft')+' '),edit=node('button','Ndrysho'),del=node('button','Largo');edit.type=del.type='button';edit.onclick=()=>{editingNews=item.id;$('newsForm').reset();for(const field of $('newsForm').elements){if(field.name)field.value=item[field.name]??'';}};del.onclick=async()=>{if(!confirm('Ta largojmë lajmin?'))return;const {data,error}=await client.from('okarina_news').delete().eq('id',item.id).select('id');$('newsStatus').textContent=error?.message||(data?.length?'Lajmi u largua.':'Nuk u largua.');await loadNews();};row.append(edit,del);list.append(row);}}
+$('newsReset')?.addEventListener('click',()=>{editingNews=null;$('newsForm').reset();});
+$('newsForm')?.addEventListener('submit',async e=>{e.preventDefault();if(busy)return;busy=true;const form=e.target,buttons=form.querySelectorAll('[type=submit]');buttons.forEach(b=>b.disabled=true);try{const payload=Object.fromEntries(new FormData(form));payload.published=e.submitter?.value==='publish';const file=$('newsImage').files[0];if(file){const ext={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'}[file.type];if(!ext||file.size>5242880)throw new Error('Zgjidh JPG, PNG ose WebP deri në 5 MB.');const path=crypto.randomUUID()+'.'+ext;const result=await client.storage.from('okarina-news-images').upload(path,file,{contentType:file.type,upsert:false});if(result.error)throw result.error;payload.image_path=path;}const query=editingNews?client.from('okarina_news').update(payload).eq('id',editingNews):client.from('okarina_news').insert(payload);const {data,error}=await query.select('id,published');if(error||!data?.length){if(payload.image_path)await client.storage.from('okarina-news-images').remove([payload.image_path]);throw error||new Error('Nuk u ruajt.');}editingNews=null;form.reset();$('newsStatus').textContent=data[0].published?'Lajmi u publikua.':'Lajmi u ruajt si draft.';await loadNews();}catch(e){$('newsStatus').textContent=e.message;}finally{busy=false;buttons.forEach(b=>b.disabled=false);}});
 try {
  client=await window.getMusikportalenSupabase();
  client.auth.onAuthStateChange(event=>{
