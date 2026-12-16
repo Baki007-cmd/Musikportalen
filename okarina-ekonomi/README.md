@@ -51,3 +51,9 @@ SQL-testet installerar båda föreningarnas moduler i en isolerad PGlite 0.6.3-d
 - DOM-integration godkänd i jsdom 26.1.0: medlemsformulär, säker textrendering, budget, faktisk XLSX-fil, stadgar, utskriftsåtgärd, årskontroll och utloggning.
 - Webbläsarens layout- och PDF-rendering kunde inte verifieras i körmiljön: Chromium blockerades av dess socket-begränsning. Playwright-testet finns för körning i en vanlig utvecklingsmiljö.
 - Produktionsaktivering och kontroll med riktig inloggning återstår eftersom anslutningen saknar behörighet till Lärarverktygets Supabase-projekt.
+
+## Styrelsens läsrätt
+
+Kör `board-access.sql` i samma projekt efter att Okarina-ägaren verifierats. Ägaren öppnar **Styrelsens behörigheter** i ekonomimodulen och anger styrelsemedlemmens bekräftade kontoadress. Nya konton behöver inte godkännas som lärare. Ägaren kan återkalla läsrätten från samma sida. Styrelsebehörigheten är begränsad till årsvisa totalsummor; den ger ingen tillgång till medlemslistor, kvitton, bokföring, skolfunktioner eller Rrjetis ekonomi. Ett konto som ändrar sin bekräftade adress tappar sin tidigare läsrätt tills ägaren godkänner den nya adressen. Inga konton läggs till automatiskt.
+
+Säkerhetskontroller: `PGLITE_PACKAGE_PATH=... node okarina-ekonomi/tests/board.test.mjs`.

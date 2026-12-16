@@ -360,7 +360,7 @@ $('editor').addEventListener('submit',async event=>{
 });
 $('yearSelect').addEventListener('change',()=>{page=0;search='';reload($('yearSelect').value).catch(()=>{});});
 window.addEventListener('hashchange',()=>{page=0;search='';render();});
-$('logout').onclick=async()=>{gate('Du är utloggad.');await client.auth.signOut();location.assign('../login.html');};
+$('logout').onclick=async()=>{gate('Du är utloggad.');await client.auth.signOut();location.assign('../login.html?next=okarina');};
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&state)api.access().catch(e=>gate(e.message));});
 (async()=>{
  try{
@@ -369,5 +369,5 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
    if(event==='SIGNED_OUT'||(state&&session?.user?.id!==state.user.id))gate('Logga in med det konto som har tillgång till ekonomimodulen.');
   });
   await reload();
- }catch(e){gate(e.message||'Ekonomimodulen kunde inte startas.');}
+ }catch(e){if(e.code==='OKARINA_BOARD_ONLY')location.replace('styrelse.html');else gate(e.message||'Ekonomimodulen kunde inte startas.');}
 })();

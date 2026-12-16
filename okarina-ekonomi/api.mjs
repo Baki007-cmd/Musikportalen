@@ -5,7 +5,8 @@ export function createApi(client) {
   const {data:{user}={},error}=await client.auth.getUser();
   if(error||!user)throw new Error('Logga in i Lärarverktyget för att fortsätta.');
   const check=await client.rpc('okarina_has_access');
-  if(check.error||check.data!==true)throw new Error('Okarina-modulen är inte aktiverad för ditt konto.');
+  if(check.error)throw new Error('Kunde inte kontrollera din behörighet till Okarina.');
+  if(check.data!==true)throw Object.assign(new Error('Okarina-modulen är inte aktiverad för ditt konto.'),{code:'OKARINA_BOARD_ONLY'});
   return user;
  }
  async function all(table,yearId){
