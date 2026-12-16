@@ -8,8 +8,8 @@
 <script src="../supabase-client.js" defer></script><script type="module" src="styrelse.mjs"></script>
 </head>
 <body>
-<main class="gate">
-<img src="logo.jpeg" alt="Okarina"><h1>Kryesia e Okarinës / Styrelsen</h1>
+<main class="gate" data-view="finance">
+<img src="logo.jpeg" alt="Okarina"><h1>Ekonomia e Okarinës / Ekonomi</h1>
 <p id="status" role="status" aria-live="polite">Kontrollerar din behörighet …</p>
 <p><a href="../login.html?next=okarina" id="login">Hyr / Logga in</a> <a href="../registrera.html?next=okarina" id="register">Hap llogari / Skapa konto</a> <a href="https://www.okarinasweden.com/">Okarina</a>
 <button id="logout" type="button" class="secondary" hidden>Dil / Logga ut</button></p>
@@ -18,14 +18,6 @@
 <p>Här visas årssummor. Medlemsuppgifter, kvitton och bokföring visas inte.</p>
 <div id="years" class="table-wrap"></div>
 </section>
-<section id="manage" class="panel" hidden>
-<h2>Lejet e kryesisë / Styrelsens behörigheter</h2>
-<p>Endast du som är ägare kan ge eller ta bort läsrätt. Personen behöver ett konto med bekräftad e-postadress.</p>
-<p><a href="./">Hap ekonominë / Öppna ekonomimodulen</a></p>
-<form id="grant"><label for="email">E-postadress för styrelsemedlemmen</label>
-<input type="email" id="email" required maxlength="254" autocomplete="off">
-<button id="save" type="submit">Jep qasje / Ge läsrätt</button></form>
-<ul id="members"></ul>
-</section>
+<p><a href="kryesia.html">Kthehu te kryesia / Till styrelsens startsida</a></p>
 </main>
 </body></html>

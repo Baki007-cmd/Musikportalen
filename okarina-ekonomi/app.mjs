@@ -369,5 +369,5 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
    if(event==='SIGNED_OUT'||(state&&session?.user?.id!==state.user.id))gate('Logga in med det konto som har tillgång till ekonomimodulen.');
   });
   await reload();
- }catch(e){if(e.code==='OKARINA_BOARD_ONLY')location.replace('styrelse.html');else gate(e.message||'Ekonomimodulen kunde inte startas.');}
+ }catch(e){if(e.code==='OKARINA_BOARD_ONLY')location.replace('kryesia.html');else gate(e.message||'Ekonomimodulen kunde inte startas.');}
 })();

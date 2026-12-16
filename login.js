@@ -3,7 +3,7 @@ const status = document.getElementById("status");
 const form = document.getElementById("form");
 let client;
 const okarinaLogin = new URLSearchParams(location.search).get("next") === "okarina";
-const loginDestination = okarinaLogin ? "okarina-ekonomi/" : "arbetsyta.html";
+const loginDestination = okarinaLogin ? "okarina-ekonomi/kryesia.html" : "arbetsyta.html";
 if(okarinaLogin){
  document.title='Okarina – Styrelsens inloggning';
  document.getElementById('loginKind').textContent='Okarina · Kryesia';

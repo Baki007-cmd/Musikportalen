@@ -54,6 +54,6 @@ SQL-testet installerar båda föreningarnas moduler i en isolerad PGlite 0.6.3-d
 
 ## Styrelsens läsrätt
 
-Kör `board-access.sql` i samma projekt efter att Okarina-ägaren verifierats. Ägaren öppnar **Styrelsens behörigheter** i ekonomimodulen och anger styrelsemedlemmens bekräftade kontoadress. Nya konton behöver inte godkännas som lärare. Ägaren kan återkalla läsrätten från samma sida. Styrelsebehörigheten är begränsad till årsvisa totalsummor; den ger ingen tillgång till medlemslistor, kvitton, bokföring, skolfunktioner eller Rrjetis ekonomi. Ett konto som ändrar sin bekräftade adress tappar sin tidigare läsrätt tills ägaren godkänner den nya adressen. Inga konton läggs till automatiskt.
+För en ny installation, kör `board-access.sql` och därefter `board-separation.sql` i samma projekt efter att Okarina-ägaren verifierats. Kör inte den första filen separat efter att uppdelningen har installerats. Inloggningen öppnar **Kryesia / Styrelsen**. Ägaren anger styrelsemedlemmens bekräftade kontoadress där. Ett medlemskonto får endast tillgång till startsidan. Ägaren kan sedan separat ge eller ta bort läsrätt till årsöversikten. Inget av dessa medlemsroller ger tillgång till detaljerad bokföring, medlemslistor, kvitton, skolfunktioner eller Rrjetis ekonomi. Full ekonomimodul är oförändrat endast för ägaren. Inga konton läggs till automatiskt.
 
 Säkerhetskontroller: `PGLITE_PACKAGE_PATH=... node okarina-ekonomi/tests/board.test.mjs`.

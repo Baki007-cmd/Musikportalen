@@ -5,7 +5,7 @@ const loginPath=isOkarina?"login.html?next=okarina":"login.html";
 if(isOkarina){
  document.title="Okarina – Skapa konto";
  document.getElementById("loginLink").href=loginPath;
- document.getElementById("registerNote").textContent="Bekräfta din e-postadress. Sedan kan Okarinas ägare ge dig läsrätt till styrelsesidan.";
+ document.getElementById("registerNote").textContent="Bekräfta din e-postadress. Sedan kan Okarinas ägare ge dig tillgång till styrelsesidan.";
 }
 form.addEventListener("submit",async e=>{
  e.preventDefault();status.className="";

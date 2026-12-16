@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="same-origin">
+<title>Okarina – Kryesia / Styrelsen</title><link rel="stylesheet" href="app.css">
+<script src="../rrjeti-ekonomi/vendor/supabase-2.120.0.min.js" defer></script>
+<script src="../supabase-client.js" defer></script><script type="module" src="styrelse.mjs"></script>
+</head>
+<body>
+<main class="gate" data-view="home">
+<img src="logo.jpeg" alt="Okarina"><h1>Kryesia e Okarinës / Styrelsen</h1>
+<p id="status" role="status" aria-live="polite">Kontrollerar din behörighet …</p>
+<p><a href="../login.html?next=okarina" id="login">Hyr / Logga in</a> <a href="../registrera.html?next=okarina" id="register">Hap llogari / Skapa konto</a> <a href="https://www.okarinasweden.com/">Okarina</a>
+<button id="logout" type="button" class="secondary" hidden>Dil / Logga ut</button></p>
+<section id="home" class="panel" hidden>
+<h2>Mirë se vini / Välkommen</h2>
+<p>Kjo është faqja e brendshme e kryesisë së Okarinës.</p>
+<p>Det här är Okarinas interna startsida. Ekonomin är en separat del och kräver särskild behörighet.</p>
+<p><a href="styrelse.html" id="finance" hidden>Ekonomia / Ekonomi</a></p>
+<p><a href="./" id="ledger" hidden>Kontabiliteti / Full ekonomimodul</a></p>
+</section>
+<section id="manage" class="panel" hidden>
+<h2>Lejet e kryesisë / Styrelsens behörigheter</h2>
+<p>Lägg till ett konto med bekräftad e-postadress. Det ger bara tillgång till startsidan. Årsöversikten får en egen läsrätt.</p>
+
+<form id="grant"><label for="email">E-postadress för styrelsemedlemmen</label>
+<input type="email" id="email" required maxlength="254" autocomplete="off">
+<button id="save" type="submit">Shto në kryesi / Ge styrelsetillgång</button></form>
+<ul id="members"></ul>
+</section>
+</main>
+</body></html>
