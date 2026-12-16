@@ -1,33 +1,54 @@
 <!doctype html>
-<html lang="sv">
+<html lang="sq">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="same-origin">
-<title>Okarina – Kryesia / Styrelsen</title><link rel="stylesheet" href="app.css">
+<title>Okarina – Kryesia</title><link rel="stylesheet" href="app.css"><link rel="stylesheet" href="kryesia.css">
 <script src="../rrjeti-ekonomi/vendor/supabase-2.120.0.min.js" defer></script>
 <script src="../supabase-client.js" defer></script><script type="module" src="styrelse.mjs"></script>
 </head>
-<body>
-<main class="gate" data-view="home">
-<img src="logo.jpeg" alt="Okarina"><h1>Kryesia e Okarinës / Styrelsen</h1>
-<p id="status" role="status" aria-live="polite">Kontrollerar din behörighet …</p>
-<p><a href="../login.html?next=okarina" id="login">Hyr / Logga in</a> <a href="../registrera.html?next=okarina" id="register">Hap llogari / Skapa konto</a> <a href="https://www.okarinasweden.com/">Okarina</a>
-<button id="logout" type="button" class="secondary" hidden>Dil / Logga ut</button></p>
-<section id="home" class="panel" hidden>
-<h2>Mirë se vini / Välkommen</h2>
-<p>Kjo është faqja e brendshme e kryesisë së Okarinës.</p>
-<p>Det här är Okarinas interna startsida.</p>
-<p><a href="styrelse.html" id="finance" hidden>Ekonomia / Ekonomi</a></p>
-<p><a href="./" id="ledger" hidden>Kontabiliteti / Full ekonomimodul</a></p>
+<body class="board">
+<main class="board-wrap" data-view="home">
+<header class="board-header">
+ <a href="https://www.okarinasweden.com/" aria-label="Okarina, faqja publike"><img src="logo.jpeg" alt="Okarina"></a>
+ <div><p class="eyebrow">OKARINA · LANDSKRONA</p><h1>Kryesia e Okarinës</h1></div>
+ <details id="boardMenu" class="board-menu" hidden>
+  <summary>Menyja</summary>
+  <nav aria-label="Menyja e kryesisë">
+   <a href="kryesia.html" aria-current="page">Informatat e brendshme</a>
+   <a href="styrelse.html" id="finance" hidden>Ekonomia</a>
+   <a href="#manage" id="permissionsLink" hidden>Lejet e kryesisë</a>
+   <button id="logout" type="button" class="secondary" hidden>Dil nga llogaria</button>
+  </nav>
+ </details>
+</header>
+<p id="status" role="status" aria-live="polite">Po kontrollohet qasja …</p>
+<p class="board-auth"><a href="../login.html?next=okarina" id="login" hidden>Hyr në llogari</a> <a href="../registrera.html?next=okarina" id="register" hidden>Hap llogari</a> <button type="button" class="secondary" id="switchAccount" hidden>Dil nga llogaria</button></p>
+<section id="home" hidden>
+ <div class="board-intro">
+  <div><p class="eyebrow">VETËM PËR KRYESINË</p><h2>Informatat e brendshme</h2></div>
+  <button type="button" id="editInfo" class="secondary" hidden>Përditëso informatat</button>
+ </div>
+ <div class="board-cards">
+  <article class="panel"><h3>Njoftime</h3><p id="announcements" class="board-text"></p></article>
+  <article class="panel"><h3>Takimet</h3><p id="meetings" class="board-text"></p></article>
+  <article class="panel"><h3>Materialet e punës</h3><p id="materials" class="board-text"></p></article>
+ </div>
+ <form id="infoForm" class="panel board-editor" hidden>
+  <h3>Përditëso informatat e kryesisë</h3>
+  <label for="announcementInput">Njoftime</label><textarea rows="4" id="announcementInput" maxlength="4000"></textarea>
+  <label for="meetingInput">Takimet</label><textarea rows="4" id="meetingInput" maxlength="4000"></textarea>
+  <label for="materialInput">Materialet e punës</label><textarea rows="4" id="materialInput" maxlength="4000"></textarea>
+  <div><button id="saveInfo" type="submit">Ruaj</button> <button id="cancelInfo" type="button" class="secondary">Anulo</button></div>
+ </form>
 </section>
-<section id="manage" class="panel" hidden>
-<h2>Lejet e kryesisë / Styrelsens behörigheter</h2>
-<p>Lägg till ett konto med bekräftad e-postadress. Det ger bara tillgång till startsidan. Årsöversikten får en egen läsrätt.</p>
-
-<form id="grant"><label for="email">E-postadress för styrelsemedlemmen</label>
-<input type="email" id="email" required maxlength="254" autocomplete="off">
-<button id="save" type="submit">Shto në kryesi / Ge styrelsetillgång</button></form>
-<ul id="members"></ul>
+<section id="manage" class="panel board-manage" hidden>
+ <h2>Lejet e kryesisë / Styrelsens behörigheter</h2>
+ <p>Lägg till ett konto med bekräftad e-postadress.</p>
+ <form id="grant"><label for="email">E-postadress för styrelsemedlemmen</label>
+ <input type="email" id="email" required maxlength="254" autocomplete="off">
+ <button id="save" type="submit">Shto në kryesi / Ge styrelsetillgång</button></form>
+ <ul id="members"></ul>
 </section>
 </main>
 </body></html>

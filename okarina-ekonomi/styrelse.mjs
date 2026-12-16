@@ -1,15 +1,33 @@
 const $=id=>document.getElementById(id);
 const isFinance=document.querySelector('[data-view]').dataset.view==='finance';
-let client,version=0,busy=false;
+let client,version=0,busy=false,info={};
+const infoFields=[
+ ['announcements','announcementInput','Ende nuk ka njoftime.'],
+ ['meetings','meetingInput','Ende nuk ka takim të shënuar.'],
+ ['materials','materialInput','Ende nuk janë shtuar materiale.']
+];
+function renderInfo(next={}){
+ info=next;
+ for(const [key,input,empty] of infoFields){
+  const value=info[key]||'';
+  if($(key)){$(key).textContent=value||empty;$(key).dataset.empty=String(!value);}
+  if($(input))$(input).value=value;
+ }
+}
+function manageHash(){
+ if($('manage')&&$('permissionsLink'))$('manage').hidden=$('permissionsLink').hidden||location.hash!=='#manage';
+}
+window.addEventListener('hashchange',manageHash);
 const fmt=new Intl.NumberFormat('sv-SE',{style:'currency',currency:'SEK'});
 const node=(tag,text)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;return n;};
 const status=t=>{$('status').textContent=t;};
 const money=v=>v==null?'Ej angivet':fmt.format(Number(v));
 function clear(){
  version++;
- for(const id of ['home','summary','manage','finance','ledger'])if($(id))$(id).hidden=true;
+ for(const id of ['home','summary','manage','finance','boardMenu','permissionsLink','editInfo','infoForm','switchAccount'])if($(id))$(id).hidden=true;
  for(const id of ['years','members'])$(id)?.replaceChildren();
  if($('email'))$('email').value='';
+ if(!isFinance){renderInfo();$('boardMenu').open=false;}
 }
 async function rpc(name,args){
  const {data,error}=await client.rpc(name,args);
@@ -47,25 +65,29 @@ async function refresh(message=''){
  const {data:{user}={}}=await client.auth.getUser();
  if(run!==version)return;
  $('logout').hidden=!user;$('login').hidden=Boolean(user);$('register').hidden=Boolean(user);
- if(!user){status('Logga in för att visa den här sidan.');return;}
+ if(!user){status(isFinance?'Logga in för att visa den här sidan.':'Hyr për t’i parë informatat e kryesisë.');return;}
  try{
   const role=await rpc('okarina_board_role');
   if(run!==version)return;
-  if(!['owner','finance','member'].includes(role)){status('Ditt konto har inte tillgång till styrelsesidan. Kontakta Okarinas ägare.');return;}
+  if(!['owner','finance','member'].includes(role)){if($('switchAccount'))$('switchAccount').hidden=false;status(isFinance?'Ditt konto har inte tillgång till styrelsesidan. Kontakta Okarinas ägare.':'Llogaria jote nuk ka qasje. Kontakto përgjegjësin e Okarinës.');return;}
   if(isFinance){
    if(role==='member'){status('Du har tillgång till styrelsesidan, men inte till ekonomin.');return;}
    const years=await rpc('okarina_board_overview');
    if(run!==version)return;
    drawYears(years);$('summary').hidden=false;
   }else{
-   $('home').hidden=false;$('finance').hidden=role==='member';$('ledger').hidden=role!=='owner';
+   const notes=await rpc('okarina_board_information');
+   if(run!==version)return;
+   renderInfo(notes[0]||{});
+   $('home').hidden=false;$('boardMenu').hidden=false;
+   $('finance').hidden=role==='member';$('finance').href=role==='owner'?'./':'styrelse.html';
    if(role==='owner'){
     const rows=await rpc('okarina_board_permissions');
     if(run!==version)return;
-    drawMembers(rows);$('manage').hidden=false;
+    drawMembers(rows);$('permissionsLink').hidden=false;$('editInfo').hidden=false;manageHash();
    }
   }
-  status(message||'Du är inloggad.');
+  status(message||(isFinance?'Du är inloggad.':''));
  }catch(e){if(run===version){clear();status(e.code==='42501'?'Du saknar behörighet till den här sidan.':'Sidan kunde inte laddas. Försök igen.');}}
 }
 async function change(name,args,message){
@@ -78,9 +100,27 @@ async function change(name,args,message){
 $('grant')?.addEventListener('submit',e=>{
  e.preventDefault();change('okarina_board_grant',{p_email:$('email').value.trim()},'Styrelsetillgången har sparats. Ekonomiläsrätt ges separat.');
 });
-$('logout').onclick=async()=>{clear();await client.auth.signOut();location.assign('../login.html?next=okarina');};
+$('permissionsLink')?.addEventListener('click',()=>{$('boardMenu').open=false;});
+$('editInfo')?.addEventListener('click',()=>{renderInfo(info);$('infoForm').hidden=false;$('announcementInput').focus();});
+$('cancelInfo')?.addEventListener('click',()=>{$('infoForm').hidden=true;$('editInfo').focus();});
+$('infoForm')?.addEventListener('submit',async e=>{
+ e.preventDefault();if(busy)return;busy=true;$('saveInfo').disabled=true;
+ try{
+  await rpc('okarina_board_save_info',{
+   p_announcements:$('announcementInput').value,p_meetings:$('meetingInput').value,p_materials:$('materialInput').value
+  });
+  await refresh('Informatat u ruajtën.');
+ }catch{status('Informatat nuk u ruajtën. Provo përsëri.');}
+ finally{busy=false;$('saveInfo').disabled=false;}
+});
+const signOut=async()=>{clear();await client.auth.signOut();location.assign('../login.html?next=okarina');};
+$('logout').onclick=signOut;
+if($('switchAccount'))$('switchAccount').onclick=signOut;
 document.addEventListener('visibilitychange',()=>{
- if(client&&document.visibilityState==='visible'&&!busy)refresh().catch(()=>{clear();status('Sidan kunde inte laddas.');});
+ if(!client||document.visibilityState!=='visible'||busy)return;
+ if($('infoForm')&&!$('infoForm').hidden){
+  rpc('okarina_board_role').then(role=>{if(role!=='owner')return refresh();}).catch(()=>{clear();status('Qasja nuk mund të verifikohej.');});
+ }else refresh().catch(()=>{clear();status('Sidan kunde inte laddas.');});
 });
 try {
  client=await window.getMusikportalenSupabase();
