@@ -23,7 +23,7 @@ const node=(tag,text)=>{const n=document.createElement(tag);if(text!=null)n.text
 const status=t=>{$('status').textContent=t;};
 const money=v=>v==null?'Ej angivet':fmt.format(Number(v));
 function clear(){
- version++;
+ version++;if($('eventPanel')){$('eventPanel').hidden=true;$('eventList').replaceChildren();$('eventForm').reset();editingEvent=null;}
  for(const id of ['home','summary','manage','finance','boardMenu','permissionsLink','editInfo','infoForm','switchAccount'])if($(id))$(id).hidden=true;
  for(const id of ['years','members'])$(id)?.replaceChildren();
  if($('email'))$('email').value='';
@@ -84,7 +84,7 @@ async function refresh(message=''){
    if(role==='owner'){
     const rows=await rpc('okarina_board_permissions');
     if(run!==version)return;
-    drawMembers(rows);$('permissionsLink').hidden=false;$('editInfo').hidden=false;manageHash();
+    drawMembers(rows);if($('eventPanel')){$('eventPanel').hidden=false;loadEvents();}$('permissionsLink').hidden=false;$('editInfo').hidden=false;manageHash();
    }
   }
   status(message||(isFinance?'Du är inloggad.':''));
@@ -122,6 +122,16 @@ document.addEventListener('visibilitychange',()=>{
   rpc('okarina_board_role').then(role=>{if(role!=='owner')return refresh();}).catch(()=>{clear();status('Qasja nuk mund të verifikohej.');});
  }else refresh().catch(()=>{clear();status('Sidan kunde inte laddas.');});
 });
+let editingEvent=null;
+async function loadEvents(){
+ const run=version;const {data,error}=await client.from('okarina_events').select('*').order('event_date');
+ if(run!==version||$('eventPanel').hidden)return;
+ if(error){$('eventStatus').textContent=error.message;return;}
+ const list=$('eventList');list.replaceChildren();
+ for(const event of data){const row=node('p',event.event_date+' · '+event.title_sq+' · '+(event.published?'Publikuar':'Draft')+' ');const edit=node('button','Ndrysho'),del=node('button','Largo');edit.type=del.type='button';edit.onclick=()=>{editingEvent=event.id;for(const field of $('eventForm').elements){if(!field.name)continue;if(field.type==='checkbox')field.checked=event.published;else field.value=event[field.name]??'';}};del.onclick=async()=>{if(!confirm('Ta largojmë aktivitetin?'))return;const {data,error}=await client.from('okarina_events').delete().eq('id',event.id).select('id');$('eventStatus').textContent=error?.message||(data?.length?'Aktiviteti u largua.':'Nuk u largua.');await loadEvents();};row.append(edit,del);list.append(row);}
+}
+$('eventReset')?.addEventListener('click',()=>{editingEvent=null;$('eventForm').reset();});
+$('eventForm')?.addEventListener('submit',async e=>{e.preventDefault();if(busy)return;busy=true;const form=e.target;const button=form.querySelector('[type=submit]');button.disabled=true;try{const payload=Object.fromEntries(new FormData(form));payload.published=form.elements.published.checked;payload.event_time=payload.event_time||null;const query=editingEvent?client.from('okarina_events').update(payload).eq('id',editingEvent):client.from('okarina_events').insert(payload);const {data,error}=await query.select('id');if(error||!data?.length)throw error||new Error('Nuk u ruajt.');editingEvent=null;form.reset();$('eventStatus').textContent='Aktiviteti u ruajt.';await loadEvents();}catch(e){$('eventStatus').textContent=e.message;}finally{busy=false;button.disabled=false;}});
 try {
  client=await window.getMusikportalenSupabase();
  client.auth.onAuthStateChange(event=>{
