@@ -11,18 +11,6 @@ let client;
   document.getElementById("who").textContent="Inloggad som "+user.email+" · "+({admin:"Administratör",teacher:"Lärare",student:"Elev",pending:"Väntar på godkännande"}[role]||role);
   document.getElementById("adminMenuLink").hidden=role!=="admin";
   if(role==="admin"){
-   // Menyn aktiveras först när kontot kan läsa sin egen rad via RLS.
-   client.from("private_finance_v1").select("revision").eq("owner_id",user.id).maybeSingle().then(({data,error})=>{
-    if(error||!data||document.getElementById("privateFinanceLink"))return;
-    const anchor=document.getElementById("adminMenuLink");
-    if(!anchor)return;
-    const link=document.createElement("a");
-    link.id="privateFinanceLink";
-    link.className="admin-header-link";
-    link.href="min-ekonomi.html";
-    link.textContent="Min privata ekonomi";
-    anchor.before(link);
-   }).catch(()=>{});
    client.rpc("rrjeti_has_access").then(({data,error})=>{
     const link=document.getElementById("rrjetiMenuLink");
     if(link)link.hidden=Boolean(error)||data!==true;
